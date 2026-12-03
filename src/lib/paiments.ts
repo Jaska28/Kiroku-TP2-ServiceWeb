@@ -1,6 +1,6 @@
 import "server-only";
 import {stripe} from "./stripe";
-import type {OrderStatus} from "@/generated/prisma/enums";
+import {OrderStatus} from "@/generated/prisma/enums";
 
 type CheckoutOrder = {
     orderId: string;
@@ -17,6 +17,12 @@ type CheckoutOrder = {
 };
 
 
-export function createCheckoutSession() {
+export function createCheckoutSession(
+    order: CheckoutOrder,
+    appUrl: string
+) {
+    if (order.status !== OrderStatus.PENDING) {
+        throw new Error("La commande doit être pending");
+    }
 
 }
