@@ -22,7 +22,12 @@ export function createCheckoutSession(
     appUrl: string
 ) {
     if (order.status !== OrderStatus.PENDING) {
-        throw new Error("La commande doit être pending");
+        throw new Error("Order status must be pending to create a checkout session");
     }
+
+    const itemsSubtotal = order.items.reduce(
+        (totalCents, item) => totalCents + item.unitPriceCents,
+        0
+    );
 
 }
