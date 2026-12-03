@@ -16,7 +16,10 @@ type CheckoutOrder = {
     }[];
 };
 
-
+/**
+ * Creates a Stripe checkout session for the given order.
+ * It takes an order in pending state to convert it to a stripe checkout session.
+ */
 export function createCheckoutSession(
     order: CheckoutOrder,
     appUrl: string
@@ -25,9 +28,19 @@ export function createCheckoutSession(
         throw new Error("Order status must be pending to create a checkout session");
     }
 
+    // reminder, reduce pass every member of an array.
     const itemsSubtotal = order.items.reduce(
         (totalCents, item) => totalCents + item.unitPriceCents,
         0
     );
+
+    // Check that the subtotal and total match the order's values calculated in the server side.
+    if(itemsSubtotal !== order.subtotalCents) {
+        throw new Error("Subtotal mismatch");
+    }
+
+    if(order.subtotalCents + order.qstCents + order.gstCents !== order.totalCents) {
+        throw new Error("Total mismatch");
+    }
 
 }
