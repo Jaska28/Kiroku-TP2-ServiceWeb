@@ -107,6 +107,7 @@ enum OrderStatus {
   PAID
   EXPIRED
   REFUNDED
+  CANCELED
 }
 
 model Product {
