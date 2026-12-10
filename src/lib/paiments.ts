@@ -20,7 +20,7 @@ type CheckoutOrder = {
  * Creates a Stripe checkout session for the given order.
  * It takes an order in pending state to convert it to a stripe checkout session.
  */
-export function createCheckoutSession(
+export async function createCheckoutSession(
     order: CheckoutOrder,
     appUrl: string
 ) {
@@ -43,7 +43,7 @@ export function createCheckoutSession(
         throw new Error("Total mismatch");
     }
 
-    // Adapting the order items to the format expected by Stripe's API.
+    // Adapting the order items to the objects expected by Stripe's API.
     const lineItems = [
         // reminder: map is creating a new array by transforming each element of the original array.
         // reminder: the spread operator (...) is used to expand an array into individual elements.
@@ -61,28 +61,53 @@ export function createCheckoutSession(
             )
         ),
         // Add taxes as separate line items if they are greater than 0
+        // Could have used if and push, but this is more functional and concise.
         ...(order.qstCents > 0
-            ? [{
-                price_data: {
-                    currency: order.currency,
-                    product_data: {
-                        name: "TVQ",
+                ? [{
+                    price_data: {
+                        currency: order.currency,
+                        product_data: {
+                            name: "TVQ",
+                        },
+                        unit_amount: order.qstCents,
                     },
-                    unit_amount: order.qstCents,
-                },
-                quantity: 1,
-            }] : []),
+                    quantity: 1,
+                }]
+                : []
+        ),
         ...(order.gstCents > 0
-            ? [{
-                price_data: {
-                    currency: order.currency,
-                    product_data: {
-                        name: "TPS",
+                ? [{
+                    price_data: {
+                        currency: order.currency,
+                        product_data: {
+                            name: "TPS",
+                        },
+                        unit_amount: order.gstCents,
                     },
-                    unit_amount: order.gstCents,
-                },
-                quantity: 1,
-            }] : []),
-    ]
+                    quantity: 1,
+                }]
+                : []
+        ),
+    ];
 
+    const session = await stripe.checkout.sessions.create(
+        {
+            mode: "payment",
+            line_items: lineItems,
+            client_reference_id: order.orderId,
+            metadata: {orderId: order.orderId},
+            success_url: `${appUrl}/paiement/succes?session_id={CHECKOUT_SESSION_ID}`,
+            cancel_url: `${appUrl}/paiement/cancel?order_id=${order.orderId}`,
+            expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
+        },
+        {
+            idempotencyKey: `checkout-${order.orderId}`,
+        },
+    );
+    
+    if (!session.url) {
+        throw new Error("Failed to create checkout session");
+    }
+
+    return {id: session.id, url: session.url};
 }
