@@ -4,6 +4,8 @@ import {Prisma} from "@/generated/prisma/client";
 import prisma from "@/src/lib/prisma";
 import {PrismaErrorCode} from "@/src/lib/prisma-error-code";
 
+class DuplicateWebhookEventError extends Error {}
+
 export async function POST(request: Request) {
     // Read the signature Stripe sent in the request header.
     const signature = request.headers.get("stripe-signature");
@@ -29,28 +31,77 @@ export async function POST(request: Request) {
 
     try {
         await prisma.$transaction(async (tx) => {
-            // Record the event before applying any order changes
-            await tx.webhookEvent.create({
-                data: {
-                    id: event.id,
-                    type: event.type,
-                },
-            });
+            // Record the event before applying any order changes.
+            try {
+                await tx.webhookEvent.create({
+                    data: {
+                        id: event.id,
+                        type: event.type,
+                    },
+                });
+            } catch (error) {
+                if (
+                    error instanceof Prisma.PrismaClientKnownRequestError &&
+                    error.code === PrismaErrorCode.UNIQUE_CONSTRAINT_VIOLATION
+                ) {
+                    throw new DuplicateWebhookEventError();
+                }
+                throw error;
+            }
 
-            // Apply order changes here using the same transaction
+            switch (event.type) {
+                case "checkout.session.completed": {
+                    const session = event.data.object;
+                    const paymentIntent = session.payment_intent;
+                    const paymentIntentId =
+                        typeof paymentIntent === "string" ? paymentIntent : paymentIntent?.id;
+
+                    if (
+                        session.payment_status !== "paid" ||
+                        session.amount_total == null ||
+                        !session.currency ||
+                        !paymentIntentId
+                    ) {
+                        break;
+                    }
+
+                    // Match the session, amount, and currency before marking the order as paid.
+                    await tx.order.updateMany({
+                        where: {
+                            stripeCheckoutSessionId: session.id,
+                            status: "PENDING",
+                            totalCents: session.amount_total,
+                            currency: session.currency,
+                        },
+                        data: {
+                            status: "PAID",
+                            stripePaymentIntentId: paymentIntentId,
+                            paidAt: new Date(event.created * 1000),
+                        },
+                    });
+                    break;
+                }
+                case "checkout.session.expired":
+                    // Expire only an order that is still pending.
+                    await tx.order.updateMany({
+                        where: {
+                            stripeCheckoutSessionId: event.data.object.id,
+                            status: "PENDING",
+                        },
+                        data: {status: "EXPIRED"},
+                    });
+                    break;
+            }
         });
     } catch (error) {
-        if (
-            error instanceof Prisma.PrismaClientKnownRequestError &&
-            error.code === PrismaErrorCode.UNIQUE_CONSTRAINT_VIOLATION
-        ) {
+        if (error instanceof DuplicateWebhookEventError) {
             return Response.json(
                 {received: true, duplicate: true},
                 {status: HttpStatus.OK},
             );
         }
 
-        console.error("Failed to record Stripe event", event.id, error);
+        console.error("Failed to process Stripe event", event.id, error);
         return new Response("Échec du traitement du webhook", {
             status: HttpStatus.INTERNAL_SERVER_ERROR,
         });
