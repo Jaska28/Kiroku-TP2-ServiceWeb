@@ -9,6 +9,11 @@ import {
   getMediaFromAnilist,
   mediaAnilistToPrisma,
 } from "@/src/lib/anilist";
+import { premierMessage } from "@/src/lib/validation/commun";
+import {
+  schemaAjouterMedia,
+  schemaElementListe,
+} from "@/src/lib/validation/mediaList";
 
 export type AddMediaToListState = {
   success: boolean;
@@ -24,16 +29,16 @@ export async function addMediaToListFromForm(
   _previousState: AddMediaToListState,
   formData: FormData,
 ): Promise<AddMediaToListState> {
-  const mediaListId = String(formData.get("mediaListId") ?? "");
-  const anilistId = Number(formData.get("anilistId"));
-  const type = String(formData.get("mediaType"));
+  const resultat = schemaAjouterMedia.safeParse(Object.fromEntries(formData));
 
-  if (!mediaListId || !Number.isInteger(anilistId) || anilistId <= 0) {
+  if (!resultat.success) {
     return {
       success: false,
-      message: "La liste ou le média est invalide.",
+      message: premierMessage(resultat.error),
     };
   }
+
+  const { mediaListId, anilistId, mediaType } = resultat.data;
 
   const user = await getCurrentUser();
 
@@ -44,7 +49,7 @@ export async function addMediaToListFromForm(
     };
   }
 
-  const anilistMedia = await getMediaFromAnilist(anilistId, "id", type);
+  const anilistMedia = await getMediaFromAnilist(anilistId, "id", mediaType);
 
   if (!anilistMedia) {
     return {
@@ -124,15 +129,16 @@ export async function deleteMediaListItemFromForm(
   _previousState: DeleteListItemState,
   formData: FormData,
 ): Promise<DeleteListItemState> {
-  const mediaListId = String(formData.get("mediaListId") ?? "");
-  const mediaId = String(formData.get("mediaId") ?? "");
+  const resultat = schemaElementListe.safeParse(Object.fromEntries(formData));
 
-  if (!mediaListId || !mediaId) {
+  if (!resultat.success) {
     return {
       success: false,
-      message: "La liste ou le média est invalide.",
+      message: premierMessage(resultat.error),
     };
   }
+
+  const { mediaListId, mediaId } = resultat.data;
 
   const user = await getCurrentUser();
 
@@ -143,28 +149,36 @@ export async function deleteMediaListItemFromForm(
     };
   }
 
-  await prisma.$transaction(async (tx) => {
-    const mediaList = await tx.mediaList.findFirst({
-      where: {
-        mediaListId: mediaListId,
-        userId: user.userId,
-      },
-      select: {mediaListId: true},
-    });
-
-    if (!mediaList) {
-      throw new Error("La liste est introuvable.");
-    }
-
-    await tx.mediaListItem.delete({
-      where: {
-        mediaListId_mediaId: {
-          mediaListId,
-          mediaId,
+  try {
+    await prisma.$transaction(async (tx) => {
+      const mediaList = await tx.mediaList.findFirst({
+        where: {
+          mediaListId: mediaListId,
+          userId: user.userId,
         },
-      },
+        select: {mediaListId: true},
+      });
+
+      if (!mediaList) {
+        throw new Error("La liste est introuvable.");
+      }
+
+      await tx.mediaListItem.delete({
+        where: {
+          mediaListId_mediaId: {
+            mediaListId,
+            mediaId,
+          },
+        },
+      });
     });
-  });
+  } catch (error) {
+    console.error("Impossible de retirer le média:", error);
+    return {
+      success: false,
+      message: "Impossible de retirer ce média de la liste.",
+    };
+  }
 
   revalidatePath("/my-lists");
   revalidatePath(`/lists/${mediaListId}`);
@@ -179,6 +193,9 @@ export async function createMediaListItem(
   mediaListId: string,
   mediaId: string,
 ) {
+  const resultat = schemaElementListe.safeParse({ mediaListId, mediaId });
+  if (!resultat.success) throw new Error(premierMessage(resultat.error));
+
   // Only authentified user can create new medialistitems
   const user = await getCurrentUser();
 
@@ -234,6 +251,9 @@ export async function deleteMediaListItem(
   mediaListId: string,
   mediaId: string,
 ) {
+  const resultat = schemaElementListe.safeParse({ mediaListId, mediaId });
+  if (!resultat.success) throw new Error(premierMessage(resultat.error));
+
   // Only authentified user can delete medialistitems
   const user = await getCurrentUser();
 

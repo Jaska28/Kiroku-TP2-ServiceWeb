@@ -1,8 +1,16 @@
 import axios from "axios";
+import { z } from "zod";
 
 import { MediaCardData } from "@/src/lib/types";
+import { env } from "@/src/lib/env";
+import {
+  schemaAnilistMedia,
+  schemaAnilistMediaPage,
+  schemaReponseMedia,
+  schemaReponseMediaPage,
+} from "@/src/lib/validation/media";
 
-const ANILIST_API = process.env.ANIME_API ?? "https://graphql.anilist.co";
+const ANILIST_API = env.ANIME_API ?? "https://graphql.anilist.co";
 const ANILIST_GRAPHQL_ENDPOINT = "https://graphql.anilist.co";
 
 export const anilist = axios.create({
@@ -23,35 +31,8 @@ export const anilist = axios.create({
 // avoids making the whole application depend on a schema request at startup.
 export const mediaTypes: string[] = ["ANIME", "MANGA"];
 
-// Data returned by Anilist
-// represents anilist's API
-export type AnilistMedia = {
-  anilistId: number;
-  idMal?: number | null;
-  title: {
-    english?: string | null;
-    romaji?: string | null;
-    native?: string | null;
-  };
-  format?: string | null;
-  type?: string | null;
-  status?: string | null;
-  episodes?: number | null;
-  chapters?: number | null;
-  volumes?: number | null;
-  duration?: number | null;
-  source?: string | null;
-  description?: string | null;
-  coverImage?: {
-    large?: string | null;
-  };
-  bannerImage?: string | null;
-  genres?: string[];
-  averageScore?: number | null;
-  startDate?: {
-    year?: number | null;
-  };
-};
+// Data returned by Anilist, validated with Zod when received
+export type AnilistMedia = z.infer<typeof schemaAnilistMedia>;
 
 // GraphQl query used to retrieve media from AniList.
 // Supports both: id, title
@@ -125,13 +106,7 @@ const MEDIA_PAGE_QUERY = `
   }
 `;
 
-export type AnilistMediaPage = {
-  media: AnilistMedia[];
-  pageInfo: {
-    currentPage: number;
-    hasNextPage: boolean;
-  };
-};
+export type AnilistMediaPage = z.infer<typeof schemaAnilistMediaPage>;
 
 /**
  * Retrieves an Anime or Manga from AniList.
@@ -162,20 +137,19 @@ export async function getMediaFromAnilist(
             search: String(value),
             type,
           };
-    // Should have named data responseBody
     const { data } = await anilist.post("", {
       query: MEDIA_QUERY,
       variables,
     });
 
-    // Best: const media = (data?.data?.Media ?? null) as AnilistMedia | null;
-    const media = data?.data?.Media as AnilistMedia | null;
+    const resultat = schemaReponseMedia.safeParse(data);
 
-    if (!media) {
+    if (!resultat.success) {
+      console.error("Invalid AniList response:", z.prettifyError(resultat.error));
       return null;
     }
 
-    return media;
+    return resultat.data.data.Media;
   } catch (error) {
     if (axios.isAxiosError(error)) {
       console.error(
@@ -210,14 +184,14 @@ export async function getMediaPageFromAnilist(
       variables: { page, perPage, type },
     });
 
-    // Same as getMedia before
-    const mediaPage = data?.data?.Page as AnilistMediaPage | null;
+    const resultat = schemaReponseMediaPage.safeParse(data);
 
-    if (!mediaPage) {
+    if (!resultat.success) {
+      console.error("Invalid AniList response:", z.prettifyError(resultat.error));
       return null;
     }
 
-    return mediaPage;
+    return resultat.data.data.Page;
   } catch (error) {
     if (axios.isAxiosError(error)) {
       console.error(

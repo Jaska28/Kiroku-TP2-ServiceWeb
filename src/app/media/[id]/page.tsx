@@ -4,13 +4,14 @@ import {MediaType} from "@/src/lib/types";
 import {getMediaFromAnilist} from "@/src/lib/anilist";
 import {MediaRatingControl} from "@/src/components/MediaRatingControl";
 import {getCurrentUserRatings} from "@/src/actions/review.actions";
+import {schemaParamsMedia, schemaParamsType} from "@/src/lib/validation/media";
 
 type Props = {
     params: Promise<{
         id: string;
     }>;
     searchParams: Promise<{
-        type?: string;
+        type?: string | string[];
     }>;
 };
 
@@ -19,19 +20,14 @@ export default async function MediaPage(
         params,
         searchParams,
     }: Props) {
-    const {id} = await params;
-    const {type} = await searchParams;
+    const resultat = schemaParamsMedia.safeParse(await params);
 
-    const anilistId = Number(id);
-
-    if (!Number.isInteger(anilistId)) {
+    if (!resultat.success) {
         notFound();
     }
 
-    const mediaType =
-        type?.toUpperCase() === MediaType.MANGA
-            ? MediaType.MANGA
-            : MediaType.ANIME;
+    const anilistId = resultat.data.id;
+    const {type: mediaType} = schemaParamsType.parse(await searchParams);
 
     const media = await getMediaFromAnilist(
         anilistId,

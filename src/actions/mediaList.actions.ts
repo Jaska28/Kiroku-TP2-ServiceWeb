@@ -10,10 +10,27 @@ import {
     deleteMediaListItem,
 } from "./mediaListItem.actions";
 import {MediaList} from "@/generated/prisma/client";
+import {z} from "zod";
+import {premierMessage, schemaPagination, schemaUuid} from "@/src/lib/validation/commun";
+import {
+    schemaCreerListe,
+    schemaDonneesListe,
+    schemaElementListe,
+    schemaListe,
+    schemaMajListe,
+    schemaModifierListe,
+    schemaParamsListe,
+} from "@/src/lib/validation/mediaList";
 
 export type CreateMediaListFormState = {
   success: boolean;
   message: string;
+  errors?: {
+    name?: string[];
+    description?: string[];
+    isPublic?: string[];
+    mediaListId?: string[];
+  };
 };
 
 export type DeleteMediaListState = {
@@ -25,16 +42,17 @@ export async function createMediaListFromForm(
     _previousState: CreateMediaListFormState,
     formData: FormData,
 ): Promise<CreateMediaListFormState> {
-    const name = String(formData.get("name") ?? "").trim();
-    const description = String(formData.get("description") ?? "").trim() || null;
-    const isPublic = formData.get("isPublic") === "on";
+    const resultat = schemaCreerListe.safeParse(Object.fromEntries(formData));
 
-    if (!name) {
+    if (!resultat.success) {
         return {
             success: false,
-            message: "Le nom de la liste est obligatoire.",
+            message: "Corrige les champs indiqués.",
+            errors: z.flattenError(resultat.error).fieldErrors,
         };
     }
+
+    const {name, description, isPublic} = resultat.data;
 
     try {
         const user = await syncUser();
@@ -43,7 +61,7 @@ export async function createMediaListFromForm(
             data: {
                 userId: user.userId,
                 name,
-                desc: description,
+                desc: description || null,
                 isPublic,
             },
         });
@@ -67,14 +85,19 @@ export async function updateMediaListFromForm(
     _previousState: CreateMediaListFormState,
     formData: FormData,
 ): Promise<CreateMediaListFormState> {
-    const mediaListId = String(formData.get("mediaListId") ?? "");
-    const name = String(formData.get("name") ?? "").trim();
-    const description = String(formData.get("description") ?? "").trim();
-    const isPublic = formData.get("isPublic") === "on";
+    const resultat = schemaModifierListe.safeParse(Object.fromEntries(formData));
 
-    if (!mediaListId || !name) {
-        return {success: false, message: "La liste et son nom sont obligatoires."};
+    if (!resultat.success) {
+        const errors = z.flattenError(resultat.error).fieldErrors;
+        return {
+            success: false,
+            // mediaListId est un champ caché : son erreur va dans le message général.
+            message: errors.mediaListId?.[0] ?? "Corrige les champs indiqués.",
+            errors,
+        };
     }
+
+    const {mediaListId, name, description, isPublic} = resultat.data;
 
     try {
         await updateMediaList(mediaListId, name, description, isPublic);
@@ -112,6 +135,10 @@ export async function createMediaList(
     desc: string | null,
     isPublic: boolean | true,
 ) {
+    const resultat = schemaDonneesListe.safeParse({name, desc, isPublic});
+    if (!resultat.success) throw new Error(premierMessage(resultat.error));
+    const donnees = resultat.data;
+
     // only a user can create a list
     const user = await getCurrentUser();
 
@@ -124,7 +151,7 @@ export async function createMediaList(
             where: {
                 userId_name: {
                     userId: user.userId,
-                    name: name,
+                    name: donnees.name,
                 },
             },
         });
@@ -139,9 +166,7 @@ export async function createMediaList(
             await tx.mediaList.create({
                 data: {
                     userId: user.userId,
-                    name,
-                    desc,
-                    isPublic,
+                    ...donnees,
                 },
             });
 
@@ -161,6 +186,9 @@ export async function updateMediaList(
     desc: string | null,
     isPublic: boolean | null,
 ) {
+    const resultat = schemaMajListe.safeParse({mediaListId, name, desc, isPublic});
+    if (!resultat.success) throw new Error(premierMessage(resultat.error));
+
     // only a user can create a list
     const user = await getCurrentUser();
 
@@ -222,6 +250,9 @@ export async function updateMediaList(
 }
 
 export async function deleteMediaList(mediaListId: string) {
+    const resultat = schemaListe.safeParse({mediaListId});
+    if (!resultat.success) throw new Error(premierMessage(resultat.error));
+
     const user = await getCurrentUser();
 
     if (!user) {
@@ -268,11 +299,13 @@ export async function deleteMediaListFromForm(
     _previousState: DeleteMediaListState,
     formData: FormData,
 ): Promise<DeleteMediaListState> {
-    const mediaListId = String(formData.get("mediaListId") ?? "");
+    const resultat = schemaListe.safeParse(Object.fromEntries(formData));
 
-    if (!mediaListId) {
-        return {success: false, message: "La liste est invalide."};
+    if (!resultat.success) {
+        return {success: false, message: premierMessage(resultat.error)};
     }
+
+    const {mediaListId} = resultat.data;
 
     const user = await getCurrentUser();
 
@@ -307,6 +340,8 @@ export async function deleteMediaListFromForm(
 }
 
 export async function getMediaListById(mediaListId: string) {
+    if (!schemaUuid.safeParse(mediaListId).success) return null;
+
     const user = await getCurrentUser();
 
     if (!user) {
@@ -338,7 +373,8 @@ export async function getMediaListById(mediaListId: string) {
 // returns a paginated list of all users mediaList
 // any user can see mediaLists; therefore, no auth needed,
 // however, only public lists are returned
-export async function getAllMediaList(page: number = 1, limit: number = 5) {
+export async function getAllMediaList(pageDemandee: number = 1, limiteDemandee: number = 5) {
+    const {page, limit} = schemaPagination.parse({page: pageDemandee, limit: limiteDemandee});
     const skip = (page - 1) * limit;
 
     const [mediaLists, total] = await Promise.all([
@@ -374,10 +410,15 @@ export async function getAllMediaList(page: number = 1, limit: number = 5) {
 // return all of a users lists
 // only the public ones unless the user making the request is the owner
 export async function getAllUserMediaList(
-    page: number = 1,
-    limit: number = 5,
+    pageDemandee: number = 1,
+    limiteDemandee: number = 5,
     userId: string,
 ) {
+    const {page, limit} = schemaPagination.parse({page: pageDemandee, limit: limiteDemandee});
+    if (!schemaUuid.safeParse(userId).success) {
+        return {userMediaLists: [], totalPages: 0, currentPage: page};
+    }
+
     const user = await getCurrentUser();
 
     if (!user) {
@@ -413,6 +454,9 @@ export async function addMediaToMediaList(
     mediaId: string,
     mediaListId: string,
 ) {
+    const resultat = schemaElementListe.safeParse({mediaListId, mediaId});
+    if (!resultat.success) throw new Error(premierMessage(resultat.error));
+
     // only a user can add media to a list
     const user = await getCurrentUser();
 
@@ -463,6 +507,9 @@ export async function removeMediaFromMediaList(
     mediaId: string,
     mediaListId: string,
 ) {
+    const resultat = schemaElementListe.safeParse({mediaListId, mediaId});
+    if (!resultat.success) throw new Error(premierMessage(resultat.error));
+
     // only a user can create a list
     const user = await getCurrentUser();
 
@@ -554,6 +601,8 @@ export async function getCurrentUserMediaLists() {
 }
 
 export async function getMediaListDetails(mediaListId: string) {
+    if (!schemaParamsListe.safeParse({id: mediaListId}).success) return null;
+
     const user = await getCurrentUser();
 
     const mediaList = await prisma.mediaList.findUnique({

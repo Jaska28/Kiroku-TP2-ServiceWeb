@@ -1,6 +1,6 @@
 "use client";
 
-import {useActionState, useState} from "react";
+import {useActionState, useId, useState} from "react";
 import {
     createMediaListFromForm,
     updateMediaListFromForm,
@@ -17,6 +17,7 @@ type Props = {
 };
 
 export function MediaListForm({list}: Props) {
+    const formId = useId();
     const [name, setName] = useState(list?.name ?? "");
     const [description, setDescription] = useState(list?.desc ?? "");
     const [isPublic, setIsPublic] = useState(list?.isPublic ?? false);
@@ -41,7 +42,13 @@ export function MediaListForm({list}: Props) {
                     className="input w-full"
                     placeholder="À voir"
                     required
+                    maxLength={100}
+                    aria-invalid={Boolean(state.errors?.name)}
+                    aria-describedby={`${formId}-name-error`}
                 />
+                <span id={`${formId}-name-error`} aria-live="polite" className="text-sm text-error">
+                    {state.errors?.name?.[0]}
+                </span>
             </label>
 
             <label className="fieldset">
@@ -52,7 +59,13 @@ export function MediaListForm({list}: Props) {
                     onChange={(event) => setDescription(event.target.value)}
                     className="textarea w-full"
                     placeholder="Les œuvres que je veux découvrir"
+                    maxLength={500}
+                    aria-invalid={Boolean(state.errors?.description)}
+                    aria-describedby={`${formId}-description-error`}
                 />
+                <span id={`${formId}-description-error`} aria-live="polite" className="text-sm text-error">
+                    {state.errors?.description?.[0]}
+                </span>
             </label>
 
             <label className="flex items-center gap-2">
@@ -65,6 +78,9 @@ export function MediaListForm({list}: Props) {
                 />
                 Liste publique
             </label>
+            {state.errors?.isPublic && (
+                <p role="alert" className="text-sm text-error">{state.errors.isPublic[0]}</p>
+            )}
 
             <button
                 type="submit"

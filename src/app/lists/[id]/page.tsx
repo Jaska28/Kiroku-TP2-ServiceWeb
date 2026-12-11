@@ -7,6 +7,7 @@ import {getCurrentUserRatings} from "@/src/actions/review.actions";
 import {MediaRatingControl} from "@/src/components/MediaRatingControl";
 import {EditMediaListButton} from "@/src/components/EditMediaListButton";
 import {getCurrentUser} from "@/src/actions/user.actions";
+import {schemaParamsListe} from "@/src/lib/validation/mediaList";
 
 type Props = {
     params: Promise<{
@@ -15,8 +16,13 @@ type Props = {
 };
 
 export default async function MediaListPage({params}: Props) {
-    const {id} = await params;
-    const list = await getMediaListDetails(id);
+    const resultat = schemaParamsListe.safeParse(await params);
+
+    if (!resultat.success) {
+        notFound();
+    }
+
+    const list = await getMediaListDetails(resultat.data.id);
 
     if (!list) {
         notFound();
