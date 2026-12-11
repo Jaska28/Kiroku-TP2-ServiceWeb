@@ -9,7 +9,6 @@ import {
     createMediaListItem,
     deleteMediaListItem,
 } from "./mediaListItem.actions";
-import {MediaList} from "@/generated/prisma/client";
 import {z} from "zod";
 import {premierMessage, schemaPagination, schemaUuid} from "@/src/lib/validation/commun";
 import {
@@ -364,7 +363,7 @@ export async function getMediaListById(mediaListId: string) {
         user.role === Role.ADMIN ||
         mediaList.isPublic
     ) {
-        return mediaList as MediaList;
+        return mediaList;
     }
 
     return null;

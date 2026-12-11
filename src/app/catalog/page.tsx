@@ -49,12 +49,12 @@ export default async function CatalogPage({searchParams}: Props) {
             </header>
 
             <section className="mx-auto grid max-w-7xl gap-6 px-6 py-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 lg:px-8">
-                {medias.map((media) => (
+                {medias.map((media, index) => (
                     <MediaCard
                         key={`${media.type}-${media.id}`}
                         media={media}
                         lists={lists}
-                        initialRating={ratings[Number(media.id)] ?? 0}
+                        initialRating={ratings[mediaPage.media[index].anilistId] ?? 0}
                     />
                 ))}
             </section>

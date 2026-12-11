@@ -130,7 +130,7 @@ export async function getMediaFromAnilist(
     const variables =
       searchField === "id"
         ? {
-            id: Number(value),
+            id: value,
             type,
           }
         : {

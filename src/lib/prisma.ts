@@ -8,6 +8,7 @@ const adapter = new PrismaNeon({
   connectionString: env.DATABASE_URL,
 });
 
+// eslint-disable-next-line a3/sans-as -- globalThis n’est pas une donnée reçue
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
 const prisma =
