@@ -1,5 +1,34 @@
 {
   "permissions": {
-    "deny": ["Read(./.env)"]
+    "deny": [
+      "Read(./.env)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/verifier-a3.mjs\"",
+            "timeout": 60,
+            "statusMessage": "Vérification A3 (Zod)..."
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/verifier-a3.mjs\"",
+            "timeout": 60,
+            "statusMessage": "Vérification A3 (Zod)..."
+          }
+        ]
+      }
+    ]
   }
 }

@@ -4,6 +4,7 @@ import {MediaType} from "../../lib/types";
 import Link from "next/link";
 import {getMediaListChoices} from "@/src/actions/mediaList.actions";
 import {getCurrentUserRatings} from "@/src/actions/review.actions";
+import {schemaParamsType} from "@/src/lib/validation/media";
 
 type Props = {
     searchParams: Promise<{
@@ -12,10 +13,7 @@ type Props = {
 };
 
 export default async function CatalogPage({searchParams}: Props) {
-    const params = await searchParams;
-    const selectedType = params.type === "manga"
-        ? MediaType.MANGA
-        : MediaType.ANIME;
+    const {type: selectedType} = schemaParamsType.parse(await searchParams);
     const isManga = selectedType === MediaType.MANGA;
     const [mediaPage, lists] = await Promise.all([
         getMediaPageFromAnilist(selectedType),
@@ -30,7 +28,7 @@ export default async function CatalogPage({searchParams}: Props) {
         anilistToMediaCard(media, selectedType),
     );
     const ratings = await getCurrentUserRatings(
-        medias.map((media) => Number(media.id)),
+        mediaPage.media.map((media) => media.anilistId),
     );
 
     return (
@@ -51,12 +49,12 @@ export default async function CatalogPage({searchParams}: Props) {
             </header>
 
             <section className="mx-auto grid max-w-7xl gap-6 px-6 py-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 lg:px-8">
-                {medias.map((media) => (
+                {medias.map((media, index) => (
                     <MediaCard
                         key={`${media.type}-${media.id}`}
                         media={media}
                         lists={lists}
-                        initialRating={ratings[Number(media.id)] ?? 0}
+                        initialRating={ratings[mediaPage.media[index].anilistId] ?? 0}
                     />
                 ))}
             </section>

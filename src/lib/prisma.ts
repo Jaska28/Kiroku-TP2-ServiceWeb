@@ -2,11 +2,13 @@ import "server-only";
 
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { PrismaClient } from "@/generated/prisma/client";
+import { env } from "./env";
 
 const adapter = new PrismaNeon({
-  connectionString: process.env.DATABASE_URL,
+  connectionString: env.DATABASE_URL,
 });
 
+// eslint-disable-next-line a3/sans-as -- globalThis n’est pas une donnée reçue
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
 const prisma =
