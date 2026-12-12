@@ -65,3 +65,6 @@ next-env.d.ts
 # personal study notes
 /NOTIONS-JEAN-SIMON.md
 /AGENTS.md
+
+# presentations du cours
+*.pptx
