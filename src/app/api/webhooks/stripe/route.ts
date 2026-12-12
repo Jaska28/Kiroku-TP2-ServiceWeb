@@ -49,6 +49,7 @@ export async function POST(request: Request) {
                 throw error;
             }
 
+            // Update the order status based on the Stripe event type.
             switch (event.type) {
                 case "checkout.session.completed": {
                     const session = event.data.object;
@@ -81,6 +82,7 @@ export async function POST(request: Request) {
                     });
                     break;
                 }
+                // Close the order if the checkout session has expired.
                 case "checkout.session.expired":
                     // Expire only an order that is still pending.
                     await tx.order.updateMany({
@@ -91,6 +93,50 @@ export async function POST(request: Request) {
                         data: {status: "EXPIRED"},
                     });
                     break;
+                case "refund.created":
+                case "refund.updated": {
+                    const refund = event.data.object;
+                    const paymentIntent = refund.payment_intent;
+                    const paymentIntentId =
+                        typeof paymentIntent === "string" ? paymentIntent : paymentIntent?.id;
+
+                    if (refund.status !== "succeeded" || !paymentIntentId) {
+                        break;
+                    }
+
+                    const order = await tx.order.findUnique({
+                        where: {stripePaymentIntentId: paymentIntentId},
+                        select: {orderId: true},
+                    });
+
+                    if (!order) {
+                        break;
+                    }
+
+                    // Update only a paid order whose full amount and currency match.
+                    const updated = await tx.order.updateMany({
+                        where: {
+                            orderId: order.orderId,
+                            status: "PAID",
+                            totalCents: refund.amount,
+                            currency: refund.currency,
+                        },
+                        data: {status: "REFUNDED"},
+                    });
+
+                    if (updated.count === 1) {
+                        await tx.refund.create({
+                            data: {
+                                orderId: order.orderId,
+                                stripeRefundId: refund.id,
+                                amountCents: refund.amount,
+                                refundedAt: new Date(event.created * 1000),
+                            },
+                        });
+                    }
+
+                    break;
+                }
             }
         });
     } catch (error) {
