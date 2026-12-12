@@ -2,6 +2,7 @@
 
 # dependencies
 /node_modules
+/generated/prisma/
 /.pnp
 .pnp.*
 .yarn/*
@@ -37,6 +38,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!/.env.example
 
 # vercel
 .vercel
@@ -52,7 +54,8 @@ next-env.d.ts
 
 # local AI assistant configuration
 /.agents/
-/.claude/
+/.claude/*
+!/.claude/settings.json
 /.windsurf/
 
 # local caches
@@ -62,4 +65,6 @@ next-env.d.ts
 # personal study notes
 /NOTIONS-JEAN-SIMON.md
 /AGENTS.md
-/CLAUDE.md
+
+# presentations du cours
+*.pptx
