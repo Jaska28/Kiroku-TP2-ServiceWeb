@@ -1,7 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
+import {cacheLife} from "next/cache";
 
-export function Footer() {
+export async function Footer() {
+  "use cache";
+  cacheLife("days");
+
   return (
     <footer className="border-t border-violet-200 bg-[#f7efff] text-violet-950">
       <div className="flex min-h-20 flex-col items-center justify-between gap-4 px-4 py-4 sm:flex-row">
