@@ -1,16 +1,12 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import {
   anilistToMediaCard,
   getMediaPageFromAnilist,
 } from "@/src/lib/anilist";
 import { MediaType } from "@/src/lib/types";
 
-export default async function Home() {
-  const mediaPage = await getMediaPageFromAnilist(MediaType.ANIME, 1, 4);
-  const popularMedia = mediaPage?.media.map((media) =>
-    anilistToMediaCard(media, MediaType.ANIME),
-  ) ?? [];
-
+export default function Home() {
   return (
     <main className="min-h-screen bg-base-200/60">
       <section className="relative isolate overflow-hidden bg-neutral text-neutral-content">
@@ -52,41 +48,55 @@ export default async function Home() {
           </Link>
         </div>
 
-        {popularMedia.length === 0 ? (
-          <p className="rounded-xl bg-base-200 p-6 text-center">
-            Impossible de charger les animes populaires.
-          </p>
-        ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {popularMedia.map((media) => (
-              <Link
-                key={media.id}
-                href={`/media/${media.id}?type=anime`}
-                className="group overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl"
-              >
-                <figure className="relative overflow-hidden">
-                  <img
-                    src={media.imageUrl}
-                    alt={`Couverture de ${media.title}`}
-                    className="aspect-[2/3] w-full object-cover transition duration-500 group-hover:scale-105"
-                  />
-                  <span className="badge badge-neutral absolute right-3 top-3 border-0 bg-black/70 text-amber-300 backdrop-blur">
-                    ★ {media.score?.toFixed(1) ?? "–"}
-                  </span>
-                </figure>
-                <div className="p-4">
-                  <h3 className="line-clamp-2 min-h-12 font-bold leading-6">{media.title}</h3>
-                  <div className="mt-3 flex items-center justify-between text-sm opacity-60">
-                    <span>Anime</span>
-                    <span>{media.releaseYear ?? "Année inconnue"}</span>
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
+        <Suspense fallback={<p>Chargement des animes populaires…</p>}>
+          <PopularMedia />
+        </Suspense>
       </section>
-
     </main>
+  );
+}
+
+async function PopularMedia() {
+  const mediaPage = await getMediaPageFromAnilist(MediaType.ANIME, 1, 4);
+  const popularMedia = mediaPage?.media.map((media) =>
+    anilistToMediaCard(media, MediaType.ANIME),
+  ) ?? [];
+
+  return (
+    <>
+      {popularMedia.length === 0 ? (
+        <p className="rounded-xl bg-base-200 p-6 text-center">
+          Impossible de charger les animes populaires.
+        </p>
+      ) : (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {popularMedia.map((media) => (
+            <Link
+              key={media.id}
+              href={`/media/${media.id}?type=anime`}
+              className="group overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl"
+            >
+              <figure className="relative overflow-hidden">
+                <img
+                  src={media.imageUrl}
+                  alt={`Couverture de ${media.title}`}
+                  className="aspect-[2/3] w-full object-cover transition duration-500 group-hover:scale-105"
+                />
+                <span className="badge badge-neutral absolute right-3 top-3 border-0 bg-black/70 text-amber-300 backdrop-blur">
+                  ★ {media.score?.toFixed(1) ?? "–"}
+                </span>
+              </figure>
+              <div className="p-4">
+                <h3 className="line-clamp-2 min-h-12 font-bold leading-6">{media.title}</h3>
+                <div className="mt-3 flex items-center justify-between text-sm opacity-60">
+                  <span>Anime</span>
+                  <span>{media.releaseYear ?? "Année inconnue"}</span>
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+    </>
   );
 }
