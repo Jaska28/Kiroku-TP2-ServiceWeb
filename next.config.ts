@@ -1,14 +1,21 @@
 import type {NextConfig} from "next";
 
 const enDeveloppement = process.env.NODE_ENV !== "production";
+const clerkKeyPayload = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.split("_")[2] ?? "";
+const clerkFrontendHost = Buffer.from(clerkKeyPayload, "base64").toString("utf8").replace(/\$$/, "");
+const clerkOrigin = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(clerkFrontendHost)
+    ? `https://${clerkFrontendHost}`
+    : "";
 
 const csp = [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline' ${enDeveloppement ? " 'unsafe-eval" : ""}`,
+    `script-src 'self' 'unsafe-inline' ${enDeveloppement ? "'unsafe-eval' " : ""}${clerkOrigin} https://challenges.cloudflare.com https://*.protect.clerk.com`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' 'unsafe-inline'",
+    "img-src 'self' https://img.clerk.com https://s4.anilist.co",
     "font-src 'self'",
-    `connect-src 'self' ${enDeveloppement ? "ws:" : ""}`,
+    `connect-src 'self' ${enDeveloppement ? "ws: " : ""}${clerkOrigin} https://*.protect.clerk.com:*`,
+    "frame-src 'self' https://challenges.cloudflare.com https://*.protect.clerk.com",
+    "worker-src 'self' blob:",
     "frame-ancestors 'none'",
     "form-action 'self' https://checkout.stripe.com",
     "base-uri 'self'",
@@ -20,15 +27,6 @@ const nextConfig: NextConfig = {
     cacheComponents: true,
     partialPrefetching: true,
     poweredByHeader: false,
-    turbopack: {
-        rules: {
-            "*.css": {
-                loaders: ["@tailwindcss/turbopack"],
-                as: "*.css",
-            },
-        },
-    },
-
     async headers() {
         const enTetes = [
             // CSP
