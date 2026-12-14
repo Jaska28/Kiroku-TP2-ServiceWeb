@@ -2,7 +2,7 @@ import {auth} from "@clerk/nextjs/server";
 import Link from "next/link";
 import {Suspense} from "react";
 import {OrderStatus, Role} from "@/generated/prisma/enums";
-import {refundOrder} from "@/src/actions/refund.actions";
+import {RefundForm} from "./RefundForm";
 import prisma from "@/src/lib/prisma";
 
 export default function RefundRequestsPage() {
@@ -57,10 +57,7 @@ async function RefundRequests() {
                         <ul>
                             {order.items.map((item) => <li key={item.orderItemId}>{item.productName}</li>)}
                         </ul>
-                        <form action={refundOrder}>
-                            <input type="hidden" name="orderId" value={order.orderId} />
-                            <button type="submit" className="btn btn-primary btn-sm">Rembourser {total}</button>
-                        </form>
+                        <RefundForm orderId={order.orderId} total={total} />
                     </li>
                 );
             })}
