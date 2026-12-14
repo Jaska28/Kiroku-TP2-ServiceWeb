@@ -27,6 +27,15 @@ const nextConfig: NextConfig = {
     cacheComponents: true,
     partialPrefetching: true,
     poweredByHeader: false,
+    async redirects() {
+        return [
+            {source: "/paiement/succes", destination: "/payment/success", permanent: true},
+            {source: "/paiement/cancel", destination: "/payment/cancel", permanent: true},
+            {source: "/panier", destination: "/cart", permanent: true},
+            {source: "/mes-achats", destination: "/purchases", permanent: true},
+            {source: "/mes-achats/remboursements", destination: "/purchases/refunds", permanent: true},
+        ];
+    },
     async headers() {
         const enTetes = [
             // CSP

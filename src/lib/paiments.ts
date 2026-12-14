@@ -96,8 +96,8 @@ export async function createCheckoutSession(
             line_items: lineItems,
             client_reference_id: order.orderId,
             metadata: {orderId: order.orderId},
-            success_url: `${appUrl}/paiement/succes?session_id={CHECKOUT_SESSION_ID}`,
-            cancel_url: `${appUrl}/paiement/cancel?order_id=${order.orderId}`,
+            success_url: `${appUrl}/payment/success?session_id={CHECKOUT_SESSION_ID}`,
+            cancel_url: `${appUrl}/payment/cancel?order_id=${order.orderId}`,
             expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
         },
         {

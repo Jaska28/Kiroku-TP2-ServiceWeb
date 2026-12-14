@@ -137,6 +137,7 @@ model Order {
   stripePaymentIntentId   String?     @unique
   createdAt               DateTime    @default(now())
   paidAt                  DateTime?
+  refundRequestedAt       DateTime?
 
   user   User        @relation(fields: [userId], references: [userId], onDelete: Restrict)
   items  OrderItem[]
