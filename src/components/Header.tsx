@@ -13,6 +13,8 @@ import {DemoRoleButton} from "@/src/components/DemoRoleButton";
 const navigation = [
   { href: "/catalog", label: "Catalogue" },
   { href: "/my-lists", label: "Mes listes" },
+  { href: "/cart", label: "Panier" },
+  { href: "/purchases", label: "Mes achats" },
 ];
 
 export default async function Header() {
