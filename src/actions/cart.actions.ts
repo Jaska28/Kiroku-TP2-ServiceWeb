@@ -43,7 +43,7 @@ export async function addToCart(formData: FormData) {
     });
 
     await setCartProduct(product.productId, true);
-    redirect("/panier");
+    redirect("/cart");
 }
 
 export async function removeFromCart(formData: FormData) {
