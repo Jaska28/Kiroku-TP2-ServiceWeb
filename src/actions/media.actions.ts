@@ -1,4 +1,5 @@
-"use server";
+// Server-side helpers, deliberately not "use server": the browser cannot call them.
+import "server-only";
 
 import prisma from "../lib/prisma";
 import { getMediaFromAnilist, mediaAnilistToPrisma } from "../lib/anilist";

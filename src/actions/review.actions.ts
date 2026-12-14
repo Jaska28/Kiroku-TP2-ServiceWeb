@@ -5,6 +5,18 @@ import { Role } from "@/generated/prisma/enums";
 import { getCurrentUser } from "./user.actions";
 import { revalidatePath } from "next/cache";
 import { createMediaFromAnilist, getMediaById } from "./media.actions";
+import {
+  premierMessage,
+  schemaPagination,
+  schemaUuid,
+} from "@/src/lib/validation/commun";
+import {
+  schemaAnilistIds,
+  schemaCreerEvaluation,
+  schemaEnregistrerNote,
+  schemaModifierEvaluation,
+  schemaRetirerNote,
+} from "@/src/lib/validation/review";
 
 export type SaveRatingResult = {
   success: boolean;
@@ -14,6 +26,9 @@ export type SaveRatingResult = {
 export async function getCurrentUserRatings(
   anilistIds: number[],
 ): Promise<Record<number, number>> {
+  const resultat = schemaAnilistIds.safeParse(anilistIds);
+  if (!resultat.success) return {};
+
   const user = await getCurrentUser();
 
   if (!user || anilistIds.length === 0) {
@@ -24,7 +39,7 @@ export async function getCurrentUserRatings(
     where: {
       userId: user.userId,
       media: {
-        anilistId: { in: anilistIds },
+        anilistId: { in: resultat.data },
       },
     },
     select: {
@@ -41,13 +56,21 @@ export async function getCurrentUserRatings(
 }
 
 export async function saveRatingFromCard(
-  anilistId: number,
-  type: string,
-  rating: number,
+  anilistIdRecu: unknown,
+  typeRecu: unknown,
+  noteRecue: unknown,
 ): Promise<SaveRatingResult> {
-  if (!Number.isInteger(anilistId) || rating < 0 || rating > 10) {
-    return { success: false, message: "La note est invalide." };
+  const resultat = schemaEnregistrerNote.safeParse({
+    anilistId: anilistIdRecu,
+    type: typeRecu,
+    rating: noteRecue,
+  });
+
+  if (!resultat.success) {
+    return { success: false, message: premierMessage(resultat.error) };
   }
+
+  const { anilistId, type, rating } = resultat.data;
 
   const user = await getCurrentUser();
 
@@ -85,11 +108,15 @@ export async function saveRatingFromCard(
 }
 
 export async function deleteRatingFromCard(
-  anilistId: number,
+  anilistIdRecu: unknown,
 ): Promise<SaveRatingResult> {
-  if (!Number.isInteger(anilistId) || anilistId <= 0) {
-    return { success: false, message: "Le média est invalide." };
+  const resultat = schemaRetirerNote.safeParse({ anilistId: anilistIdRecu });
+
+  if (!resultat.success) {
+    return { success: false, message: premierMessage(resultat.error) };
   }
+
+  const { anilistId } = resultat.data;
 
   try {
     const user = await getCurrentUser();
@@ -127,6 +154,9 @@ export async function createReview(
   rating: number,
   comments: string | null,
 ) {
+  const resultat = schemaCreerEvaluation.safeParse({ mediaId, rating, comments });
+  if (!resultat.success) throw new Error(premierMessage(resultat.error));
+
   // Only authentified user can leave reviews
   const user = await getCurrentUser();
 
@@ -158,9 +188,7 @@ export async function createReview(
       await tx.review.create({
         data: {
           userId: user.userId,
-          mediaId,
-          rating,
-          comments,
+          ...resultat.data,
         },
       });
 
@@ -179,6 +207,9 @@ export async function updateReview(
   rating: number,
   comments: string | null,
 ) {
+  const resultat = schemaModifierEvaluation.safeParse({ reviewId, rating, comments });
+  if (!resultat.success) throw new Error(premierMessage(resultat.error));
+
   // Only authentified user update a review
   const user = await getCurrentUser();
 
@@ -210,8 +241,8 @@ export async function updateReview(
           reviewId,
         },
         data: {
-          rating,
-          comments,
+          rating: resultat.data.rating,
+          comments: resultat.data.comments,
         },
       });
 
@@ -231,6 +262,9 @@ export async function updateReview(
 }
 
 export async function deleteReview(reviewId: string) {
+  const resultat = schemaUuid.safeParse(reviewId);
+  if (!resultat.success) throw new Error(premierMessage(resultat.error));
+
   // Only authentified user can delete a review
   const user = await getCurrentUser();
 
@@ -276,7 +310,14 @@ export async function deleteReview(reviewId: string) {
 
 // returns a paginated list of all users review
 // any user can see reviews; therefore no auth needed
-export async function getReviews(page: number = 1, limit: number = 5) {
+export async function getReviews(
+  pageDemandee: number = 1,
+  limiteDemandee: number = 5,
+) {
+  const { page, limit } = schemaPagination.parse({
+    page: pageDemandee,
+    limit: limiteDemandee,
+  });
   const skip = (page - 1) * limit;
 
   const [reviews, total] = await Promise.all([
@@ -306,6 +347,9 @@ export async function getReviews(page: number = 1, limit: number = 5) {
 }
 
 export async function getReviewById(reviewId: string) {
+  const resultat = schemaUuid.safeParse(reviewId);
+  if (!resultat.success) throw new Error(premierMessage(resultat.error));
+
   const review = await prisma.review.findUnique({
     where: {
       reviewId,
@@ -323,6 +367,8 @@ export async function getReviewById(reviewId: string) {
 }
 
 export async function getReviewsByUserId(userId: string) {
+  if (!schemaUuid.safeParse(userId).success) return [];
+
   const reviews = await prisma.review.findMany({
     where: {
       userId: userId,
@@ -335,10 +381,17 @@ export async function getReviewsByUserId(userId: string) {
 // returns a paginated list of all users review for a specific given media
 // any user can see reviews; therefore no auth needed
 export async function getReviewsByMedia(
-  page: number = 1,
-  limit: number = 5,
+  pageDemandee: number = 1,
+  limiteDemandee: number = 5,
   mediaId: string,
 ) {
+  const { page, limit } = schemaPagination.parse({
+    page: pageDemandee,
+    limit: limiteDemandee,
+  });
+  const resultat = schemaUuid.safeParse(mediaId);
+  if (!resultat.success) throw new Error(premierMessage(resultat.error));
+
   const media = getMediaById(mediaId);
 
   if (!media) {
