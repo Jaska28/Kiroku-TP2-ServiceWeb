@@ -4,6 +4,7 @@ import {MediaType} from "@/src/lib/types";
 import {getMediaFromAnilist} from "@/src/lib/anilist";
 import {MediaRatingControl} from "@/src/components/MediaRatingControl";
 import {getCurrentUserRatings} from "@/src/actions/review.actions";
+import {AddToCartForm} from "@/src/components/AddToCartForm";
 import {schemaParamsMedia, schemaParamsType} from "@/src/lib/validation/media";
 
 type Props = {
@@ -136,6 +137,9 @@ export default async function MediaPage(
                                     type={mediaType}
                                     initialRating={ratings[anilistId] ?? 0}
                                 />
+                                <div className="mt-4">
+                                    <AddToCartForm anilistId={anilistId} type={mediaType} />
+                                </div>
                             </div>
                         </div>
                     </div>
