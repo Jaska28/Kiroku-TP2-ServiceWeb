@@ -8,7 +8,7 @@ const PRODUCT_ID_PATTERN =
 export async function getCartProductIds() {
     const store = await cookies();
     return store.getAll()
-        .filter(({name}) => name.startsWith(CART_COOKIE_PREFIX))
+        .filter(({name, value}) => name.startsWith(CART_COOKIE_PREFIX) && value === "1")
         .map(({name}) => name.slice(CART_COOKIE_PREFIX.length))
         .filter((id) => PRODUCT_ID_PATTERN.test(id));
 }
