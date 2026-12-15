@@ -4,8 +4,9 @@ import {env} from "@/src/lib/env";
 import {Prisma} from "@/generated/prisma/client";
 import prisma from "@/src/lib/prisma";
 import {PrismaErrorCode} from "@/src/lib/prisma-error-code";
-
-class DuplicateWebhookEventError extends Error {}
+// Thrown when this Stripe event id was already processed (replayed delivery).
+class DuplicateWebhookEventError extends Error {
+}
 
 export async function POST(request: Request) {
     // Read the signature Stripe sent in the request header.
@@ -29,7 +30,8 @@ export async function POST(request: Request) {
 
     try {
         await prisma.$transaction(async (tx) => {
-            // Record the event before applying any order changes.
+            // Idempotency: event.id is the primary key of WebhookEvent, so a replayed
+            // event fails here with a unique-constraint violation and changes nothing.
             try {
                 await tx.webhookEvent.create({
                     data: {
@@ -38,12 +40,14 @@ export async function POST(request: Request) {
                     },
                 });
             } catch (error) {
+                // Unique violation means Stripe re-sent an event we already handled.
                 if (
                     error instanceof Prisma.PrismaClientKnownRequestError &&
                     error.code === PrismaErrorCode.UNIQUE_CONSTRAINT_VIOLATION
                 ) {
                     throw new DuplicateWebhookEventError();
                 }
+                // Any other database error is unexpected: rethrow so the transaction rolls back.
                 throw error;
             }
 
@@ -68,6 +72,7 @@ export async function POST(request: Request) {
                     await tx.order.updateMany({
                         where: {
                             stripeCheckoutSessionId: session.id,
+                            // Only PENDING orders can become PAID, so a replay cannot pay twice.
                             status: "PENDING",
                             totalCents: session.amount_total,
                             currency: session.currency,
@@ -82,7 +87,7 @@ export async function POST(request: Request) {
                 }
                 // Cancel the order if the checkout session has expired.
                 case "checkout.session.expired":
-                    // Only a still-pending order is cancelled, so replays are no-ops.
+                    // Only a still-pending order is canceled, so replays are no-ops.
                     // There is no stock to release: editions are digital and unlimited.
                     await tx.order.updateMany({
                         where: {
@@ -139,6 +144,7 @@ export async function POST(request: Request) {
             }
         });
     } catch (error) {
+        // Already processed: reply 200 so Stripe stops retrying.
         if (error instanceof DuplicateWebhookEventError) {
             return Response.json(
                 {received: true, duplicate: true},
@@ -146,6 +152,7 @@ export async function POST(request: Request) {
             );
         }
 
+        // Rollback also removed the WebhookEvent row; 500 makes Stripe retry later
         console.error("Failed to process Stripe event", event.id, error);
         return new Response("Échec du traitement du webhook", {
             status: HttpStatus.INTERNAL_SERVER_ERROR,
