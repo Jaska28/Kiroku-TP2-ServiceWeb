@@ -6,19 +6,17 @@ import { syncUser } from "@/src/actions/user.actions";
 import { createCheckoutSession } from "@/src/lib/paiments";
 import prisma from "@/src/lib/prisma";
 import {calculateOrderTotals, sumCents} from "@/src/lib/taxes";
+import {clearCart, getCartProductIdsForCheckout} from "@/src/lib/cart";
 import {env} from "@/src/lib/env";
-import {premierMessage} from "@/src/lib/validation/commun";
-import {schemaCheckoutProducts} from "@/src/lib/validation/stripe";
 
-export async function startCheckout(formData: FormData) {
+export async function startCheckout() {
     const user = await syncUser();
     const appUrl = env.NEXT_PUBLIC_APP_URL;
 
-    const productsInput = schemaCheckoutProducts.safeParse(formData.getAll("productId"));
-    if (!productsInput.success) {
-        throw new Error(premierMessage(productsInput.error));
+    const productIds = new Set(await getCartProductIdsForCheckout(user.userId));
+    if (productIds.size === 0) {
+        throw new Error("Ton panier est vide.");
     }
-    const productIds = new Set(productsInput.data.map((id) => id.toLowerCase()));
 
     // Read prices from the database and snapshot them in the order.
     const products = await prisma.product.findMany({
@@ -71,6 +69,8 @@ export async function startCheckout(formData: FormData) {
         where: { orderId: order.orderId },
         data: { stripeCheckoutSessionId: session.id },
     });
+
+    await clearCart(user.userId);
 
     redirect(session.url);
 }
