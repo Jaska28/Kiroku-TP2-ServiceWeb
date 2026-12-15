@@ -5,6 +5,8 @@ import {getMediaFromAnilist} from "@/src/lib/anilist";
 import {MediaRatingControl} from "@/src/components/MediaRatingControl";
 import {getCurrentUserRatings} from "@/src/actions/review.actions";
 import {AddToCartForm} from "@/src/components/AddToCartForm";
+import {EditionType} from "@/generated/prisma/enums";
+import prisma from "@/src/lib/prisma";
 import {schemaParamsMedia, schemaParamsType} from "@/src/lib/validation/media";
 
 type Props = {
@@ -40,7 +42,23 @@ export default async function MediaPage(
         notFound();
     }
 
-    const ratings = await getCurrentUserRatings([anilistId]);
+    const isManga = mediaType === MediaType.MANGA;
+    const editionTotal = isManga ? media.volumes : media.episodes;
+    const [ratings, existingEditions] = await Promise.all([
+        getCurrentUserRatings([anilistId]),
+        editionTotal == null ? prisma.product.findMany({
+            where: {
+                media: {anilistId},
+                editionType: isManga ? EditionType.MANGA_VOLUME : EditionType.ANIME_EPISODE,
+                editionNumber: {gt: 0},
+            },
+            orderBy: {editionNumber: "asc"},
+            select: {editionNumber: true},
+        }) : [],
+    ]);
+    const editionNumbers = editionTotal == null
+        ? existingEditions.map(({editionNumber}) => editionNumber)
+        : Array.from({length: editionTotal}, (_, index) => index + 1);
     const title = media.title.english ?? media.title.romaji ?? media.title.native ?? `AniList #${anilistId}`;
     const catalogType = mediaType.toLowerCase();
     const description = media.description
@@ -138,7 +156,7 @@ export default async function MediaPage(
                                     initialRating={ratings[anilistId] ?? 0}
                                 />
                                 <div className="mt-4">
-                                    <AddToCartForm anilistId={anilistId} type={mediaType} />
+                                    <AddToCartForm anilistId={anilistId} type={mediaType} editionNumbers={editionNumbers} />
                                 </div>
                             </div>
                         </div>
