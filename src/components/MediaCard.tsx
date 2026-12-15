@@ -7,7 +7,6 @@ import {
     type MediaListChoice,
 } from "@/src/components/ListOfMediaLists";
 import {MediaRatingControl} from "@/src/components/MediaRatingControl";
-import {AddToCartForm} from "@/src/components/AddToCartForm";
 
 type Props = {
     media: MediaCardData;
@@ -62,7 +61,12 @@ export function MediaCard({media, lists, initialRating = 0}: Props) {
                 </div>
 
                 <div className="mt-auto space-y-2">
-                    <AddToCartForm anilistId={media.id} type={media.type} />
+                    <Link
+                        href={`/media/${media.id}?type=${media.type.toLowerCase()}`}
+                        className="btn btn-outline btn-primary btn-sm w-full"
+                    >
+                        Choisir une édition
+                    </Link>
                     <label htmlFor={modalId} className="btn btn-primary btn-sm w-full">
                         Ajouter à une liste
                     </label>
