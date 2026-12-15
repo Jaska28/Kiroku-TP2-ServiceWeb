@@ -221,7 +221,14 @@ Remboursement : le client le demande dans les 14 jours suivant le paiement; l’
 
 - **Panier : persistant en base, lié à l’utilisateur.** Depuis la PR #56, le panier d’un utilisateur connecté est stocké dans les tables `Cart` (un panier par utilisateur) et `CartItem` (une ligne par édition, unique par panier). Il suit donc l’utilisateur d’un navigateur à l’autre. Un visiteur non connecté garde un cookie `kiroku-cart-<productId>` (`httpOnly`, 30 jours, identifiant seulement, jamais le prix) jusqu’à sa connexion. Le prix est relu dans la base à l’affichage et à la création de la commande.
 - **Pas de stock ni de concurrence.** Les éditions sont numériques et illimitées : il n’y a rien à réserver ni à survendre, donc aucune condition de stock dans la requête. Les produits sont créés à l’ajout au panier (`upsert`), et la quantité est toujours 1. Le script `script:concurrence` vérifie que des tentatives simultanées ne produisent pas de commande en double.
-- **Sortie de `script:concurrence` : non collée.** Le script exige une base Neon, des clés Stripe de test (`sk_test_`, `whsec_`) et l’application en marche (`npm run dev`). Ces ressources n’étaient pas disponibles lors de cette PR (aucun `.env`) : aucune sortie n’est donc fournie plutôt que d’en inventer une. À lancer par l’équipe avec `npm run script:concurrence` et à coller ici.
+- **Sortie de `script:concurrence`** (exécution réelle, collée telle quelle) :
+
+```text
+> npm run script:concurrence
+Scénario 1 (même événement x10) : PAID=1, WebhookEvent=1, duplicata=9
+Scénario 2 (10 événements distincts) : PAID=1
+OK : aucun doublon.
+```
 - **Scripts :** `script:expirer` (fait expirer une session Checkout pour tester `checkout.session.expired`) et `script:concurrence` (tentatives simultanées de livraison d’un même paiement). Ils sont dans `package.json`.
 
 ## 7. Captures d’écran
