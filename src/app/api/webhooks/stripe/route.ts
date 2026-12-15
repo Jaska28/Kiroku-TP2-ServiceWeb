@@ -1,5 +1,6 @@
 import {HttpStatus} from "@/src/lib/http-status";
 import {stripe} from "@/src/lib/stripe";
+import {env} from "@/src/lib/env";
 import {Prisma} from "@/generated/prisma/client";
 import prisma from "@/src/lib/prisma";
 import {PrismaErrorCode} from "@/src/lib/prisma-error-code";
@@ -14,7 +15,7 @@ export async function POST(request: Request) {
     }
 
     // The webhook signing secret is required to verify the signature.
-    const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+    const webhookSecret = env.STRIPE_WEBHOOK_SECRET;
     if (!webhookSecret) {
         return new Response("Webhook Stripe non configuré", {status: HttpStatus.INTERNAL_SERVER_ERROR});
     }

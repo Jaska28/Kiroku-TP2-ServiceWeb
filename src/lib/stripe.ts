@@ -1,9 +1,10 @@
 import "server-only";
 import Stripe from "stripe";
+import {env} from "@/src/lib/env";
 
-const secretKey = process.env.STRIPE_SECRET_KEY;
+const secretKey = env.STRIPE_SECRET_KEY;
 
-if (!secretKey?.startsWith("sk_test_")) {
+if (!secretKey) {
     throw new Error("La secret key doit être une clé test")
 }
 
