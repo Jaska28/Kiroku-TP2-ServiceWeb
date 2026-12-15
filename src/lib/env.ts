@@ -16,17 +16,15 @@ const schemaEnv = z.object({
     DEMO_MODE: z.enum(["true", "false"], "DEMO_MODE doit valoir true ou false.").optional(),
     ANIME_API: z.url("ANIME_API doit être une URL.").optional(),
 
-    // Partie B : retirer .optional() dès que lib/stripe.ts utilise ces variables.
-    // Une clé sk_live_ est déjà refusée.
+    // Obligatoires : lib/stripe.ts, le webhook et le paiement les utilisent.
+    // Une clé sk_live_ est refusée.
     STRIPE_SECRET_KEY: z
         .string()
-        .startsWith("sk_test_", "STRIPE_SECRET_KEY doit être une clé de test (sk_test_).")
-        .optional(),
+        .startsWith("sk_test_", "STRIPE_SECRET_KEY doit être une clé de test (sk_test_)."),
     STRIPE_WEBHOOK_SECRET: z
         .string()
-        .startsWith("whsec_", "STRIPE_WEBHOOK_SECRET doit commencer par whsec_.")
-        .optional(),
-    NEXT_PUBLIC_APP_URL: z.url("NEXT_PUBLIC_APP_URL doit être une URL.").optional(),
+        .startsWith("whsec_", "STRIPE_WEBHOOK_SECRET         doit commencer par whsec_."),
+            NEXT_PUBLIC_APP_URL: z.url("NEXT_PUBLIC_APP_URL doit être une URL."),
 });
 
 // Une ligne « CLE= » laissée vide dans .env équivaut à une variable absente.

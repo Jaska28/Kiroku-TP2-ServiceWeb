@@ -1,11 +1,35 @@
 import Link from "next/link";
+import {Suspense} from "react";
+import {auth} from "@clerk/nextjs/server";
+import {cancelPendingOrder} from "@/src/lib/cancel-order";
+import {schemaUuid} from "@/src/lib/validation/commun";
 
-export default function PaymentCancel() {
+type PaymentCancelProps = {
+    searchParams: Promise<{ order_id?: string | string[] }>;
+};
+
+export default async function PaymentCancel({searchParams}: PaymentCancelProps) {
+    const orderId = schemaUuid.safeParse((await searchParams).order_id);
+
     return (
         <main>
             <h1>Paiement interrompu</h1>
+            <Suspense fallback={null}>
+                <CancelPendingOrder orderId={orderId.data} />
+            </Suspense>
             <p>Vous avez quitté Stripe Checkout.</p>
             <Link href="/cart">Retour au panier</Link>
         </main>
     );
+}
+
+// Only the signed-in owner can cancel their own pending order.
+async function CancelPendingOrder({orderId}: {orderId?: string}) {
+    const {userId} = await auth();
+
+    if (orderId && userId) {
+        await cancelPendingOrder(orderId, userId);
+    }
+
+    return null;
 }
