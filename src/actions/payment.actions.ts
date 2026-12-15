@@ -5,6 +5,7 @@ import { OrderStatus } from "@/generated/prisma/enums";
 import { syncUser } from "@/src/actions/user.actions";
 import { createCheckoutSession } from "@/src/lib/paiments";
 import prisma from "@/src/lib/prisma";
+import {calculateOrderTotals, sumCents} from "@/src/lib/taxes";
 import {env} from "@/src/lib/env";
 import {premierMessage} from "@/src/lib/validation/commun";
 import {schemaCheckoutProducts} from "@/src/lib/validation/stripe";
@@ -29,14 +30,9 @@ export async function startCheckout(formData: FormData) {
         throw new Error("Un produit du panier est introuvable.");
     }
 
-    const subtotalCents = products.reduce(
-        (total, product) => total + product.priceCents,
-        0,
+    const { subtotalCents, gstCents, qstCents, totalCents } = calculateOrderTotals(
+        sumCents(products.map((product) => product.priceCents)),
     );
-
-    // Round each tax separately, in cents.
-    const gstCents = Math.round((subtotalCents * 5) / 100);
-    const qstCents = Math.round((subtotalCents * 9975) / 100_000);
 
     const order = await prisma.order.create({
         data: {
@@ -46,7 +42,7 @@ export async function startCheckout(formData: FormData) {
             subtotalCents,
             gstCents,
             qstCents,
-            totalCents: subtotalCents + gstCents + qstCents,
+            totalCents,
             items: {
                 create: products.map((product) => ({
                     productId: product.productId,
