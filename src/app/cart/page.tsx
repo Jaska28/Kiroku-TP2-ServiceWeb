@@ -3,9 +3,11 @@ import {auth} from "@clerk/nextjs/server";
 import Link from "next/link";
 import {connection} from "next/server";
 import {Suspense} from "react";
+import {EditionType} from "@/generated/prisma/enums";
 import {removeFromCart} from "@/src/actions/cart.actions";
 import {startCheckout} from "@/src/actions/payment.actions";
 import {getCartProductIds} from "@/src/lib/cart";
+import {getAnimeSeasonNumber} from "@/src/lib/media-purchase-options";
 import prisma from "@/src/lib/prisma";
 
 const priceFormatter = new Intl.NumberFormat("fr-CA", {
@@ -34,7 +36,13 @@ async function CartForm() {
     const products = await prisma.product.findMany({
         where: {productId: {in: productIds}},
         orderBy: [{name: "asc"}, {productId: "asc"}],
-        select: {productId: true, name: true, priceCents: true},
+        select: {
+            productId: true,
+            name: true,
+            priceCents: true,
+            editionType: true,
+            media: {select: {anilistId: true}},
+        },
     });
 
     if (products.length === 0) {
@@ -48,7 +56,14 @@ async function CartForm() {
             <ul className="divide-y divide-base-300">
                 {products.map((product) => (
                     <li className="flex items-center gap-3 py-3" key={product.productId}>
-                        <span className="flex-1">{product.name}</span>
+                        <div className="flex-1">
+                            <span>{product.name}</span>
+                            {product.editionType === EditionType.ANIME_EPISODE && (
+                                <Suspense fallback={null}>
+                                    <SeasonLabel anilistId={product.media.anilistId} />
+                                </Suspense>
+                            )}
+                        </div>
                         <span>{priceFormatter.format(product.priceCents / 100)}</span>
                         <form action={removeFromCart}>
                             <input type="hidden" name="productId" value={product.productId} />
@@ -77,6 +92,11 @@ async function CartForm() {
             </div>
         </div>
     );
+}
+
+async function SeasonLabel({anilistId}: {anilistId: number}) {
+    const season = await getAnimeSeasonNumber(anilistId);
+    return season === null ? null : <p className="text-sm opacity-70">Saison {season}</p>;
 }
 
 function EmptyCart() {

@@ -1,5 +1,6 @@
 import "server-only";
 
+import {cache} from "react";
 import {EditionType} from "@/generated/prisma/enums";
 import {getMediaFromAnilist, type AnilistMedia} from "@/src/lib/anilist";
 import prisma from "@/src/lib/prisma";
@@ -35,6 +36,14 @@ async function followSeasons(media: AnilistMedia, direction: "PREQUEL" | "SEQUEL
 
     return seasons;
 }
+
+export const getAnimeSeasonNumber = cache(async (anilistId: number) => {
+    const media = await getMediaFromAnilist(anilistId, "id", MediaType.ANIME);
+    if (media?.format !== "TV") return null;
+
+    const precedingSeasons = await followSeasons(media, "PREQUEL");
+    return precedingSeasons.length + 1;
+});
 
 export async function getMediaPurchaseOptions(media: AnilistMedia, type: MediaType) {
     const isManga = type === MediaType.MANGA;
