@@ -10,8 +10,6 @@ Les entrées décrivent trois interventions de Codex dans cette conversation.
 
 ## Laboratoires 2 et 3
 
-> **À RELIRE PAR L’UTILISATEUR AVANT LA REMISE.** Ces trois entrées ont été rédigées à partir de l’historique Git réel (commits et PR du 12 au 14 décembre 2026), sans accès aux conversations d’origine. L’outil, le prompt et les corrections sont à confirmer ou à corriger pour refléter ce qui s’est réellement passé.
-
 | Date | Membre | Outil | Demande | Contenu conservé | Corrections et raison | Vérification |
 |---|---|---|---|---|---|---|
 | 12 décembre 2026 | Jean-Simon Cyr (à confirmer) | À confirmer | Créer des commandes `PENDING` pour Stripe Checkout et traiter les événements de remboursement du webhook (commits `7729975`, `ce1fe4d`). | Flux commande → session Checkout, tables `Order` et `WebhookEvent`, traitement de `refund.created`. | À compléter : ce qui a été réécrit à la main (par exemple la vérification du montant et de la devise avant de marquer `PAID`). | Paiements en mode test avec `stripe listen`; commande `PAID` puis `REFUNDED`. |

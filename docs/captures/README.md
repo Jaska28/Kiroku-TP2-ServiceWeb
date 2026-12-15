@@ -1,22 +1,31 @@
-# Captures d’écran requises (7)
+# Captures d’écran de Kiroku
 
-Placer les images PNG dans ce dossier avec **exactement** les noms ci-dessous. Utiliser uniquement des données fictives (comptes `@exemple.ca`, cartes de test) et ne jamais montrer de clé secrète (`sk_`, `whsec_`) ni de mot de passe : masquer ou rogner avant d’enregistrer.
+Les laboratoires demandent au moins quatre captures pour la partie A et trois pour la partie B. Une huitième capture montre la demande de remboursement côté client.
 
-## Partie A — Laboratoire 2 (4 captures)
+## Partie A — Du panier au remboursement
 
-| Fichier | Contenu | Comment la prendre |
-|---|---|---|
-| `a1-catalogue.png` | Catalogue d’œuvres avec prix et disponibilité. | `npm run dev`, ouvrir `/catalog`. |
-| `a2-panier.png` | Panier d’un client connecté, édition(s) ajoutée(s). | Se connecter comme `client@exemple.ca`, ajouter une édition depuis `/media/[id]`, ouvrir `/cart`. |
-| `a3-recapitulatif.png` | Récapitulatif : lignes, sous-total, TPS, TVQ et total au format `45,99 $`. | Même page `/cart`, bien montrer les trois montants. |
-| `a4-admin.png` | Page d’administration réservée au rôle `ADMIN`. | Se connecter comme `admin@exemple.ca`, ouvrir `/admin/refunds`. |
+| Étape | Ce que montre la capture |
+|---|---|
+| [Catalogue](a1-catalogue.png) | Le client parcourt les animes et consulte leurs notes. |
+| [Panier](a2-panier.png) | Le client a choisi l’épisode 7 de la saison 3 de *Demon Slayer*. Le sous-total est de 4,99 $ avant taxes. |
+| [Récapitulatif Stripe Checkout](a3-recapitulatif.png) | La TPS de 0,25 $ et la TVQ de 0,50 $ portent le total à 5,74 $ CA. |
+| [Demande du client](demande-refund.png) (complément) | Après le paiement, « Mes achats » affiche « Demande de remboursement reçue ». La commande reste payée pendant le traitement de la demande. |
+| [Administration](a4-admin.png) | Dans « Demandes de remboursement », l’administrateur retrouve le même épisode et peut rembourser les 5,74 $. |
 
-## Partie B — Laboratoire 3 (3 captures)
+## Partie B — Vérification du paiement en mode test
 
-| Fichier | Contenu | Comment la prendre |
-|---|---|---|
-| `b1-dashboard-stripe.png` | Paiement dans le Dashboard Stripe (mode test) avec `orderId` dans les métadonnées. | Payer avec `4242 4242 4242 4242`, puis Dashboard Stripe (mode test) → **Paiements** → ouvrir le paiement et montrer la section **Métadonnées**. |
-| `b2-stripe-listen.png` | Terminal `stripe listen` avec des réponses `[200]`. | Pendant un paiement, capturer le terminal où tourne `stripe listen --forward-to localhost:3000/api/webhooks/stripe` (masquer le `whsec_...`). |
-| `b3-commande-paid.png` | Commande `PAID` dans l’application. | Ouvrir `/purchases` (ou `/admin/refunds`) après le paiement et montrer le statut payé. |
+Les captures du Dashboard et de « Mes achats » concernent un autre achat de 5,74 $, l’épisode 1 d’*Attack on Titan*.
 
-Chaque capture doit être lisible en entier (URL ou titre visible) et être réalisée sur la version remise (étiquette `lab2-3`).
+| Vérification | Éléments à repérer |
+|---|---|
+| [Dashboard Stripe](b1-dashboard-stripe.png) | Dans Workbench, l’événement `checkout.session.completed` contient `metadata.orderId` et `payment_status` vaut `paid`. |
+| [Terminal Stripe CLI](b2-stripe-listen.png) | La commande `stripe listen` transfère les événements vers `localhost:3000/api/webhooks/stripe`. Les réponses `[200]` confirment que le serveur les a acceptés. |
+| [Commande dans Kiroku](b3-commande-paid.png) | Dans « Mes achats », la commande d’*Attack on Titan* porte le statut « Payée » (`PAID`). |
+
+Pour reproduire la vérification locale, lancer cette commande dans un second terminal et le laisser ouvert pendant le paiement de test.
+
+```sh
+stripe listen --events checkout.session.completed,payment_intent.succeeded,charge.succeeded --forward-to localhost:3000/api/webhooks/stripe
+```
+
+Utiliser le même compte de test dans Stripe CLI et dans Kiroku. Vérifier que `STRIPE_WEBHOOK_SECRET` correspond au secret de cette écoute, puis redémarrer le serveur si la configuration a changé. Attendre les lignes `[200] POST` avant de prendre la capture. Exclure du cadrage les clés, les secrets de signature et les mots de passe.

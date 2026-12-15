@@ -1,0 +1,8 @@
+Laboratoires 2 et 3 - 420-951-MA, groupe 25604
+Nom de l’equipe : Kiroku
+Membres : Jean-Simon Cyr ; Émile Valade
+Depot GitHub : https://github.com/Jaska28/Kiroku-TP2-ServiceWeb
+Etiquette : lab2-3
+Route du webhook : /api/webhooks/stripe
+Parcours paye : paiement unique
+Technologie : Next.js
