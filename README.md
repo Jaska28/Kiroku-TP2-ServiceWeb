@@ -175,7 +175,7 @@ stripe listen --forward-to localhost:3000/api/webhooks/stripe
 | Succès | Carte `4242 4242 4242 4242`, date future, CVC et code postal quelconques. | `checkout.session.completed` → commande `PAID`; `[200]` dans `stripe listen`. |
 | Refus | Carte `4000 0000 0000 9995`. | Stripe refuse la carte sur sa page; aucun événement de paiement, la commande reste `PENDING`. |
 | Abandon | Cliquer sur « Retour » depuis Checkout. | Page `/payment/cancel` : la commande en attente est annulée (`CANCELED`) et la session Stripe est expirée. |
-| Expiration | Laisser expirer la session (31 min) ou la faire expirer avec `script:expirer`. | `checkout.session.expired` → commande `EXPIRED`. |
+| Expiration | Laisser expirer la session (31 min) ou la faire expirer avec `script:expirer`. | `checkout.session.expired` → commande `CANCELED`. |
 | Rejeu | `stripe events resend evt_...` | Réponse `200` avec `duplicate: true`, aucun changement. |
 | Signature invalide | `curl -X POST localhost:3000/api/webhooks/stripe` | Réponse `400`, base inchangée. |
 
@@ -189,15 +189,13 @@ La table `WebhookEvent` a pour clé l’identifiant `evt_...` de Stripe. L’enr
 stateDiagram-v2
     [*] --> PENDING: Payer (commande créée)
     PENDING --> PAID: checkout.session.completed
-    PENDING --> EXPIRED: checkout.session.expired
-    PENDING --> CANCELED: page d'annulation ou échec de la session
+    PENDING --> CANCELED: expiration (checkout.session.expired), page d'annulation ou échec de la session
     PAID --> REFUNDED: refund.created / refund.updated (intégral)
-    EXPIRED --> [*]
     CANCELED --> [*]
     REFUNDED --> [*]
 ```
 
-Une commande `PAID` ne revient jamais à `PENDING`, `EXPIRED` ni `CANCELED`. Contrairement à l’énoncé, une session expirée donne `EXPIRED` (et non `CANCELED`), pour distinguer l’expiration de l’annulation par le client; les deux états sont finaux.
+L’expiration de la session et l’abandon par le client donnent tous deux `CANCELED`, un état final. Une commande `PAID` ne revient jamais à `PENDING` ni `CANCELED` : seuls les statuts `PENDING` sont modifiés par ces événements. La valeur `EXPIRED` n’est plus utilisée; elle subsiste dans l’enum Prisma pour l’historique.
 
 Remboursement : le client le demande dans les 14 jours suivant le paiement; l’administrateur l’accorde intégralement dans **/admin/refunds**, et le webhook fait passer la commande à `REFUNDED`.
 
