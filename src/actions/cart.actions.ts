@@ -37,7 +37,7 @@ export async function addToCart(formData: FormData) {
             select: {productId: true},
         });
         if (!existing) {
-            throw new Error("Cette édition n’est pas offerte.");
+            throw new Error(isManga ? "Ce tome n’est pas offert." : "Cet épisode n’est pas offert.");
         }
 
         await setCartProduct(existing.productId, true);
@@ -45,7 +45,9 @@ export async function addToCart(formData: FormData) {
     }
 
     if (editionNumber > total) {
-        throw new Error("Le numéro choisi dépasse le nombre d’éditions indiqué par AniList.");
+        throw new Error(isManga
+            ? "Le numéro choisi dépasse le nombre de tomes indiqué par AniList."
+            : "Le numéro choisi dépasse le nombre d’épisodes indiqué par AniList.");
     }
 
     const mediaData = mediaAnilistToPrisma(anilistMedia);

@@ -57,6 +57,16 @@ const MEDIA_QUERY = `
       episodes
       chapters
       volumes
+      relations {
+        edges {
+          relationType
+          node {
+            anilistId: id
+            type
+            format
+          }
+        }
+      }
       duration
       source
       description
