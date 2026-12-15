@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "eslint",
     "db:seed": "tsx prisma/seed.ts",
-    "script:expirer": "tsx scripts/expirer-session.ts"
+    "script:expirer": "tsx scripts/expirer-session.ts",
+    "script:concurrence": "tsx scripts/essai-concurrence.ts"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.8.3",
