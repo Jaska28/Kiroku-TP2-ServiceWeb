@@ -1,3 +1,5 @@
+import {z} from "zod";
+
 const ADRESSE_A_VERIFIER = process.argv[2] ?? "http://localhost:3000/";
 
 type verdict = "OK" | "ATTENTION" | "ABSENT" | "SANS OBJET";
@@ -9,6 +11,8 @@ type Regle = {
 
 // HSTS pour Mozilla Observatory
 const SIX_MOIS_EN_SECONDES = 6 * 30 * 24 * 60 * 60; // 6 mois approximativement en secondes
+
+const schemaMaxAge = z.coerce.number().int().nonnegative();
 
 const REFERRERS_PRUDENT = ["no-referrer", "same-origin", "strict-origin", "strict-origin-when-cross-origin"];
 
@@ -93,7 +97,7 @@ const REGLES: Regle[] = [
             // dans le cas de localhost on n'a pas de https
             if (!enHttps) return {verdict: "SANS OBJET", explication: "Pas de HTTPS, HSTS non applicable"};
             if (!valeur) return {verdict: "ABSENT", explication: "Le navigateur peut encore revenir en HTTP"};
-            const maxAge = Number(/max-age=(\d+)/.exec(valeur)?.[1] ?? 0);
+            const maxAge = schemaMaxAge.safeParse(/max-age=(\d+)/.exec(valeur)?.[1]).data ?? 0;
             if (maxAge < SIX_MOIS_EN_SECONDES) return {
                 verdict: "ATTENTION",
                 explication: `max-age=${maxAge}: HSTS trop court, moins de 6 mois`

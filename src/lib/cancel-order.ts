@@ -14,17 +14,19 @@ export async function cancelPendingOrder(orderId: string, clerkId: string) {
     });
 
     if (!order) {
-        return;
+        return null;
     }
 
+    let expiresAt: Date | null = null;
     if (order.stripeCheckoutSessionId) {
         try {
-            await stripe.checkout.sessions.expire(order.stripeCheckoutSessionId);
+            const session = await stripe.checkout.sessions.expire(order.stripeCheckoutSessionId);
+            expiresAt = new Date(session.expires_at * 1000);
         } catch (error) {
             // Stripe refuses to expire a session that is already completed or expired:
             // the webhook will then settle the order, so we leave it untouched.
             console.error("Stripe session expire failed", orderId, error);
-            return;
+            return null;
         }
     }
 
@@ -34,4 +36,6 @@ export async function cancelPendingOrder(orderId: string, clerkId: string) {
         // No stock to release in this project.
         data: {status: OrderStatus.CANCELED},
     });
+
+    return expiresAt;
 }

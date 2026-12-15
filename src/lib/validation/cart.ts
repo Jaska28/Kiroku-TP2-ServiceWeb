@@ -1,7 +1,7 @@
 import {z} from "zod";
 import {schemaAnilistIdTexte, schemaTypeMedia} from "./media";
 
-export const schemaCartEdition = z.object({
+export const schemaCartEdition = z.strictObject({
     anilistId: schemaAnilistIdTexte,
     type: schemaTypeMedia,
     editionNumber: z.string()
