@@ -40,6 +40,16 @@ export const schemaAnilistMedia = z.object({
     episodes: nombre,
     chapters: nombre,
     volumes: nombre,
+    relations: z.object({
+        edges: z.array(z.object({
+            relationType: texte,
+            node: z.object({
+                anilistId: schemaAnilistId,
+                type: texte,
+                format: texte,
+            }).nullish(),
+        }).nullable()).nullish(),
+    }).nullish(),
     duration: nombre,
     source: texte,
     description: texte,

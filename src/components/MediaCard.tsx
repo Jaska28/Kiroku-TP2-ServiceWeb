@@ -1,6 +1,6 @@
 "use client"
 
-import {MediaCardData} from "@/src/lib/types";
+import {MediaCardData, MediaType} from "@/src/lib/types";
 import Link from "next/link";
 import {
     ListOfMediaLists,
@@ -65,7 +65,7 @@ export function MediaCard({media, lists, initialRating = 0}: Props) {
                         href={`/media/${media.id}?type=${media.type.toLowerCase()}`}
                         className="btn btn-outline btn-primary btn-sm w-full"
                     >
-                        Choisir une édition
+                        {media.type === MediaType.MANGA ? "Choisir un tome" : "Choisir un épisode"}
                     </Link>
                     <label htmlFor={modalId} className="btn btn-primary btn-sm w-full">
                         Ajouter à une liste
