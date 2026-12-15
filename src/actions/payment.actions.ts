@@ -13,6 +13,7 @@ export async function startCheckout() {
     const user = await syncUser();
     const appUrl = env.NEXT_PUBLIC_APP_URL;
 
+    // Get cart product IDs for checkout
     const productIds = new Set(await getCartProductIdsForCheckout(user.userId));
     if (productIds.size === 0) {
         throw new Error("Ton panier est vide.");
@@ -24,6 +25,7 @@ export async function startCheckout() {
         select: { productId: true, name: true, priceCents: true },
     });
 
+    // Double check that products in the cart exist in the database.
     if (products.length !== productIds.size) {
         throw new Error("Un produit du panier est introuvable.");
     }
