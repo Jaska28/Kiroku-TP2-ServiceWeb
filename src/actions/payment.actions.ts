@@ -13,10 +13,6 @@ export async function startCheckout(formData: FormData) {
     const user = await syncUser();
     const appUrl = env.NEXT_PUBLIC_APP_URL;
 
-    if (!appUrl) {
-        throw new Error("L’adresse de l’application est manquante.");
-    }
-
     const productsInput = schemaCheckoutProducts.safeParse(formData.getAll("productId"));
     if (!productsInput.success) {
         throw new Error(premierMessage(productsInput.error));

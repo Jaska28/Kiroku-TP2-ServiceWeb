@@ -16,9 +16,6 @@ export async function POST(request: Request) {
 
     // The webhook signing secret is required to verify the signature.
     const webhookSecret = env.STRIPE_WEBHOOK_SECRET;
-    if (!webhookSecret) {
-        return new Response("Webhook Stripe non configuré", {status: HttpStatus.INTERNAL_SERVER_ERROR});
-    }
 
     // Read the original request body so it matches what Stripe signed.
     const body = await request.text();
