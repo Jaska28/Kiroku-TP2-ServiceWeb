@@ -37,7 +37,7 @@ export async function requestRefund(formData: FormData) {
     });
 
     revalidatePath("/purchases");
-    revalidatePath("/purchases/refunds");
+    revalidatePath("/admin/refunds");
 }
 
 export async function refundOrder(_previousState: {error: string}, formData: FormData) {
@@ -101,6 +101,6 @@ export async function refundOrder(_previousState: {error: string}, formData: For
     }
 
     revalidatePath("/purchases");
-    revalidatePath("/purchases/refunds");
-    redirect(`/purchases/refunds/result?refund_id=${encodeURIComponent(refundId)}`);
+    revalidatePath("/admin/refunds");
+    redirect(`/admin/refunds/result?refund_id=${encodeURIComponent(refundId)}`);
 }
