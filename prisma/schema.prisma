@@ -33,6 +33,30 @@ model User {
   mediaLists MediaList[]
   reviews    Review[]
   orders     Order[]
+  cart       Cart?
+}
+
+model Cart {
+  cartId    String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @db.Uuid // one cart per user
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user  User       @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  items CartItem[]
+}
+
+model CartItem {
+  cartItemId String   @id @default(uuid()) @db.Uuid
+  cartId     String   @db.Uuid
+  productId  String   @db.Uuid
+  addedAt    DateTime @default(now())
+
+  cart    Cart    @relation(fields: [cartId], references: [cartId], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [productId], onDelete: Cascade)
+
+  @@unique([cartId, productId]) // an edition appears once per cart
+  @@index([productId])
 }
 
 model Media {
@@ -120,6 +144,7 @@ model Product {
 
   media      Media       @relation(fields: [mediaId], references: [mediaId], onDelete: Restrict)
   orderItems OrderItem[]
+  cartItems  CartItem[]
 
   @@unique([mediaId, editionType, editionNumber])
 }
