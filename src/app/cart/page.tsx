@@ -79,9 +79,6 @@ async function CartForm() {
                 <Link href="/catalog" className="btn btn-ghost">Continuer dans le catalogue</Link>
                 {userId ? (
                     <form action={startCheckout}>
-                        {products.map(({productId}) => (
-                            <input key={productId} type="hidden" name="productId" value={productId} />
-                        ))}
                         <button type="submit" className="btn btn-primary">Payer</button>
                     </form>
                 ) : (
