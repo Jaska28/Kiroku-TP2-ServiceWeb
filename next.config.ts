@@ -11,7 +11,7 @@ const csp = [
     "default-src 'self'",
     `script-src 'self' 'unsafe-inline' ${enDeveloppement ? "'unsafe-eval' " : ""}${clerkOrigin} https://challenges.cloudflare.com https://*.protect.clerk.com`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' https://img.clerk.com https://s4.anilist.co",
+    "img-src 'self' data: https://img.clerk.com https://s4.anilist.co",
     "font-src 'self'",
     `connect-src 'self' ${enDeveloppement ? "ws: " : ""}${clerkOrigin} https://*.protect.clerk.com:*`,
     "frame-src 'self' https://challenges.cloudflare.com https://*.protect.clerk.com",
