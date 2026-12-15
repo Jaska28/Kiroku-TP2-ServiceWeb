@@ -16,14 +16,16 @@ const schemaEnv = z.object({
     DEMO_MODE: z.enum(["true", "false"], "DEMO_MODE doit valoir true ou false.").optional(),
     ANIME_API: z.url("ANIME_API doit être une URL.").optional(),
 
-    // Obligatoires : lib/stripe.ts, le webhook et le paiement les utilisent.
-    // Une clé sk_live_ est refusée.
+    // Required Stripe settings: without .optional(), a missing value stops the app
+    // at startup instead of failing at payment time. Live keys are rejected.
     STRIPE_SECRET_KEY: z
         .string()
         .startsWith("sk_test_", "STRIPE_SECRET_KEY doit être une clé de test (sk_test_)."),
+    // Used to verify the signature of incoming Stripe webhooks.
     STRIPE_WEBHOOK_SECRET: z
         .string()
         .startsWith("whsec_", "STRIPE_WEBHOOK_SECRET         doit commencer par whsec_."),
+            // Base URL for the Stripe success and cancel redirect URLs.
             NEXT_PUBLIC_APP_URL: z.url("NEXT_PUBLIC_APP_URL doit être une URL."),
 });
 
