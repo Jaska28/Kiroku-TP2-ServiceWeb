@@ -6,9 +6,11 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import {currentUser} from "@clerk/nextjs/server";
+import {Role} from "@/generated/prisma/enums";
 import {canSwitchDemoRole} from "@/src/lib/demoMode";
 import {getCurrentUser} from "@/src/actions/user.actions";
 import {DemoRoleButton} from "@/src/components/DemoRoleButton";
+import prisma from "@/src/lib/prisma";
 
 const navigation = [
   { href: "/catalog", label: "Catalogue" },
@@ -19,7 +21,16 @@ const navigation = [
 
 export default async function Header() {
   const clerkUser = await currentUser();
-  const demoUser = clerkUser && canSwitchDemoRole(clerkUser.id) ? await getCurrentUser() : null;
+  const canSwitchRole = clerkUser && canSwitchDemoRole(clerkUser.id);
+  const user = clerkUser && (canSwitchRole
+    ? await getCurrentUser()
+    : await prisma.user.findUnique({
+        where: {clerkId: clerkUser.id},
+        select: {role: true},
+      }));
+  const links = user?.role === Role.ADMIN
+    ? [...navigation, {href: "/admin/refunds", label: "Administration"}]
+    : navigation;
   return (
     <header className="border-b border-violet-800 bg-gradient-to-r from-[#f7efff] via-[#5b21b6] to-[#12043d] text-white shadow-md">
       <div className="navbar min-h-20 w-full px-2 sm:px-4">
@@ -50,7 +61,7 @@ export default async function Header() {
               tabIndex={-1}
               className="menu dropdown-content z-10 mt-3 w-52 rounded-box border border-violet-700 bg-[#1d0755] p-2 text-white shadow-xl"
             >
-              {navigation.map((item) => (
+              {links.map((item) => (
                 <li key={item.href}>
                   <Link href={item.href} className="hover:bg-violet-700/70">
                     {item.label}
@@ -78,7 +89,7 @@ export default async function Header() {
 
         <nav className="navbar-center hidden lg:flex" aria-label="Navigation principale">
           <ul className="menu menu-horizontal gap-1 px-1">
-            {navigation.map((item) => (
+            {links.map((item) => (
               <li key={item.href}>
                 <Link
                   href={item.href}
@@ -102,7 +113,7 @@ export default async function Header() {
               </SignInButton>
             }
           >
-            {demoUser && <DemoRoleButton role={demoUser.role}/>}
+            {canSwitchRole && user && <DemoRoleButton role={user.role}/>}
             <UserButton />
           </Show>
         </div>

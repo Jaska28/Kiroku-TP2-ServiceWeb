@@ -2,7 +2,7 @@ import {SignInButton} from "@clerk/nextjs";
 import {auth} from "@clerk/nextjs/server";
 import Link from "next/link";
 import {Suspense} from "react";
-import {OrderStatus, Role} from "@/generated/prisma/enums";
+import {OrderStatus} from "@/generated/prisma/enums";
 import {requestRefund} from "@/src/actions/refund.actions";
 import prisma from "@/src/lib/prisma";
 import {getRefundWindow} from "@/src/lib/refund-window";
@@ -46,7 +46,6 @@ async function PurchaseHistory() {
     const user = await prisma.user.findUnique({
         where: {clerkId: userId},
         select: {
-            role: true,
             orders: {
                 orderBy: [{createdAt: "desc"}, {orderId: "desc"}],
                 select: {
@@ -68,20 +67,12 @@ async function PurchaseHistory() {
     });
 
     const orders = user?.orders ?? [];
-    const supportLink = user?.role === Role.ADMIN && (
-        <Link href="/purchases/refunds" className="btn btn-outline btn-sm">
-            Demandes de remboursement
-        </Link>
-    );
 
     if (orders.length === 0) {
         return (
             <div className="space-y-4">
                 <p>Tu n’as encore aucune commande.</p>
-                <div className="flex flex-wrap gap-3">
-                    <Link href="/catalog" className="btn btn-primary btn-sm">Parcourir le catalogue</Link>
-                    {supportLink}
-                </div>
+                <Link href="/catalog" className="btn btn-primary btn-sm">Parcourir le catalogue</Link>
             </div>
         );
     }
@@ -89,7 +80,6 @@ async function PurchaseHistory() {
     const {now, cutoff} = getRefundWindow();
     return (
         <div className="space-y-4">
-            {supportLink}
             <ul className="space-y-4">
                 {orders.map((order) => {
                     const status = statusDisplay[order.status];

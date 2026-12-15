@@ -33,7 +33,9 @@ const nextConfig: NextConfig = {
             {source: "/paiement/cancel", destination: "/payment/cancel", permanent: true},
             {source: "/panier", destination: "/cart", permanent: true},
             {source: "/mes-achats", destination: "/purchases", permanent: true},
-            {source: "/mes-achats/remboursements", destination: "/purchases/refunds", permanent: true},
+            {source: "/mes-achats/remboursements", destination: "/admin/refunds", permanent: true},
+            {source: "/purchases/refunds", destination: "/admin/refunds", permanent: true},
+            {source: "/purchases/refunds/result", destination: "/admin/refunds/result", permanent: true},
         ];
     },
     async headers() {
