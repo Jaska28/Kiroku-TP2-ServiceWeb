@@ -5,31 +5,23 @@ import { OrderStatus } from "@/generated/prisma/enums";
 import { syncUser } from "@/src/actions/user.actions";
 import { createCheckoutSession } from "@/src/lib/paiments";
 import prisma from "@/src/lib/prisma";
-
-const PRODUCT_ID_PATTERN =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import {env} from "@/src/lib/env";
+import {premierMessage} from "@/src/lib/validation/commun";
+import {schemaCheckoutProducts} from "@/src/lib/validation/stripe";
 
 export async function startCheckout(formData: FormData) {
     const user = await syncUser();
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+    const appUrl = env.NEXT_PUBLIC_APP_URL;
 
     if (!appUrl) {
         throw new Error("L’adresse de l’application est manquante.");
     }
 
-    const productIds = new Set<string>();
-
-    for (const value of formData.getAll("productId")) {
-        if (typeof value !== "string" || !PRODUCT_ID_PATTERN.test(value)) {
-            throw new Error("Le panier contient un identifiant de produit invalide.");
-        }
-
-        productIds.add(value.toLowerCase());
+    const productsInput = schemaCheckoutProducts.safeParse(formData.getAll("productId"));
+    if (!productsInput.success) {
+        throw new Error(premierMessage(productsInput.error));
     }
-
-    if (productIds.size === 0) {
-        throw new Error("Le panier est vide.");
-    }
+    const productIds = new Set(productsInput.data.map((id) => id.toLowerCase()));
 
     // Read prices from the database and snapshot them in the order.
     const products = await prisma.product.findMany({

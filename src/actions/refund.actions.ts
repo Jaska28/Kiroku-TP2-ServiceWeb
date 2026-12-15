@@ -8,9 +8,7 @@ import { syncUser } from "@/src/actions/user.actions";
 import prisma from "@/src/lib/prisma";
 import { stripe } from "@/src/lib/stripe";
 import {getRefundWindow, REFUND_WINDOW_MS} from "@/src/lib/refund-window";
-
-const ORDER_ID_PATTERN =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import {premierMessage, schemaUuid} from "@/src/lib/validation/commun";
 
 export async function requestRefund(formData: FormData) {
     const {userId} = await auth();
@@ -18,10 +16,11 @@ export async function requestRefund(formData: FormData) {
         throw new Error("Connecte-toi pour demander un remboursement.");
     }
 
-    const orderId = formData.get("orderId");
-    if (typeof orderId !== "string" || !ORDER_ID_PATTERN.test(orderId)) {
-        throw new Error("L’identifiant de commande est invalide.");
+    const input = schemaUuid.safeParse(formData.get("orderId"));
+    if (!input.success) {
+        throw new Error(premierMessage(input.error));
     }
+    const orderId = input.data;
 
     const {now: requestedAt, cutoff} = getRefundWindow();
     // Check ownership and eligibility in the same write that records the request.
@@ -48,10 +47,11 @@ export async function refundOrder(_previousState: {error: string}, formData: For
         return {error: "Ce compte ne peut pas effectuer de remboursement."};
     }
 
-    const orderId = formData.get("orderId");
-    if (typeof orderId !== "string" || !ORDER_ID_PATTERN.test(orderId)) {
-        return {error: "L’identifiant de commande est invalide."};
+    const input = schemaUuid.safeParse(formData.get("orderId"));
+    if (!input.success) {
+        return {error: premierMessage(input.error)};
     }
+    const orderId = input.data;
 
     const order = await prisma.order.findUnique({
         where: { orderId },

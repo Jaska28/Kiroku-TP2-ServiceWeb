@@ -4,25 +4,27 @@ import {Suspense} from "react";
 import {Role} from "@/generated/prisma/enums";
 import prisma from "@/src/lib/prisma";
 import {stripe} from "@/src/lib/stripe";
+import {schemaStripeRefundId} from "@/src/lib/validation/stripe";
 
 type Props = {
     searchParams: Promise<{refund_id?: string | string[]}>;
 };
 
-export default function RefundResultPage({searchParams}: Props) {
+export default async function RefundResultPage({searchParams}: Props) {
+    const refund = schemaStripeRefundId.safeParse((await searchParams).refund_id);
     return (
         <section className="mx-auto max-w-2xl space-y-5 px-6 py-10">
             <h1 className="text-3xl font-bold">État du remboursement</h1>
             <Suspense fallback={<p>Vérification auprès de Stripe…</p>}>
-                <RefundResult searchParams={searchParams} />
+                <RefundResult refundId={refund.data} />
             </Suspense>
             <Link href="/purchases" className="btn btn-primary">Retour à mes achats</Link>
         </section>
     );
 }
 
-async function RefundResult({searchParams}: Props) {
-    const [{userId}, {refund_id: refundId}] = await Promise.all([auth(), searchParams]);
+async function RefundResult({refundId}: {refundId?: string}) {
+    const {userId} = await auth();
     const user = userId && await prisma.user.findUnique({
         where: {clerkId: userId},
         select: {role: true},
@@ -30,7 +32,7 @@ async function RefundResult({searchParams}: Props) {
     if (!user || user.role !== Role.ADMIN) {
         return <p>Cette page est réservée au soutien.</p>;
     }
-    if (typeof refundId !== "string" || !/^re_[a-zA-Z0-9]+$/.test(refundId)) {
+    if (!refundId) {
         return <p>Impossible de retrouver ce remboursement.</p>;
     }
 
