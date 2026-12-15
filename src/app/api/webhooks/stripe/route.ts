@@ -80,15 +80,16 @@ export async function POST(request: Request) {
                     });
                     break;
                 }
-                // Close the order if the checkout session has expired.
+                // Cancel the order if the checkout session has expired.
                 case "checkout.session.expired":
-                    // Expire only an order that is still pending.
+                    // Only a still-pending order is cancelled, so replays are no-ops.
+                    // There is no stock to release: editions are digital and unlimited.
                     await tx.order.updateMany({
                         where: {
                             stripeCheckoutSessionId: event.data.object.id,
                             status: "PENDING",
                         },
-                        data: {status: "EXPIRED"},
+                        data: {status: "CANCELED"},
                     });
                     break;
                 case "refund.created":

@@ -30,6 +30,8 @@ export async function cancelPendingOrder(orderId: string, clerkId: string) {
 
     await prisma.order.updateMany({
         where: {orderId, status: OrderStatus.PENDING, user: {clerkId}},
+        // Same final status as the webhook's checkout.session.expired handling.
+        // No stock to release in this project.
         data: {status: OrderStatus.CANCELED},
     });
 }
