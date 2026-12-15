@@ -1,4 +1,4 @@
-﻿# Kiroku — Guide de test
+# Kiroku — Guide de test
 
 Application d’évaluation d’œuvres avec Next.js (autorisé par le professeur), Prisma/Neon, Clerk et AniList avec Axios.
 
@@ -54,7 +54,7 @@ npm test
 npm run dev
 ```
 
-> `npm test` et les scripts `script:expirer` et `script:concurrence` arrivent dans une autre PR : tant qu’elle n’est pas fusionnée, ces commandes n’existent pas dans `package.json`.
+
 
 `npm install` génère le client Prisma dans `generated/prisma/`. Après une modification du schéma, relancer `npx prisma generate`.
 
@@ -175,7 +175,7 @@ stripe listen --forward-to localhost:3000/api/webhooks/stripe
 | Succès | Carte `4242 4242 4242 4242`, date future, CVC et code postal quelconques. | `checkout.session.completed` → commande `PAID`; `[200]` dans `stripe listen`. |
 | Refus | Carte `4000 0000 0000 9995`. | Stripe refuse la carte sur sa page; aucun événement de paiement, la commande reste `PENDING`. |
 | Abandon | Cliquer sur « Retour » depuis Checkout. | Page `/payment/cancel` : la commande en attente est annulée (`CANCELED`) et la session Stripe est expirée. |
-| Expiration | Laisser expirer la session (31 min) ou la faire expirer avec `script:expirer` (autre PR). | `checkout.session.expired` → commande `EXPIRED`. |
+| Expiration | Laisser expirer la session (31 min) ou la faire expirer avec `script:expirer`. | `checkout.session.expired` → commande `EXPIRED`. |
 | Rejeu | `stripe events resend evt_...` | Réponse `200` avec `duplicate: true`, aucun changement. |
 | Signature invalide | `curl -X POST localhost:3000/api/webhooks/stripe` | Réponse `400`, base inchangée. |
 
@@ -219,9 +219,10 @@ Remboursement : le client le demande dans les 14 jours suivant le paiement; l’
 
 ### Décisions de conception
 
-- **Panier : cookie plutôt que base.** Chaque édition est un cookie `kiroku-cart-<productId>` (`httpOnly`, 30 jours) qui ne contient que l’identifiant du produit, jamais le prix. C’est simple et sans table de plus, car chaque produit numérique ne s’achète qu’une fois. Contrepartie : le panier ne suit pas l’utilisateur d’un navigateur à l’autre, contrairement à un panier en base. Le prix est relu dans la base à l’affichage et à la création de la commande.
-- **Pas de stock ni de concurrence.** Les éditions sont numériques et illimitées : il n’y a rien à réserver ni à survendre, donc aucune condition de stock dans la requête. Les produits sont créés à l’ajout au panier (`upsert`), et la quantité est toujours 1. Le script `script:concurrence` (autre PR) vérifie que des tentatives simultanées ne produisent pas de commande en double.
-- **Scripts à venir (autre PR) :** `script:expirer` (fait expirer une session Checkout pour tester `checkout.session.expired`) et `script:concurrence` (20 tentatives simultanées). Ils ne sont pas encore dans `package.json`.
+- **Panier : persistant en base, lié à l’utilisateur.** Depuis la PR #56, le panier d’un utilisateur connecté est stocké dans les tables `Cart` (un panier par utilisateur) et `CartItem` (une ligne par édition, unique par panier). Il suit donc l’utilisateur d’un navigateur à l’autre. Un visiteur non connecté garde un cookie `kiroku-cart-<productId>` (`httpOnly`, 30 jours, identifiant seulement, jamais le prix) jusqu’à sa connexion. Le prix est relu dans la base à l’affichage et à la création de la commande.
+- **Pas de stock ni de concurrence.** Les éditions sont numériques et illimitées : il n’y a rien à réserver ni à survendre, donc aucune condition de stock dans la requête. Les produits sont créés à l’ajout au panier (`upsert`), et la quantité est toujours 1. Le script `script:concurrence` vérifie que des tentatives simultanées ne produisent pas de commande en double.
+- **Sortie de `script:concurrence` : non collée.** Le script exige une base Neon, des clés Stripe de test (`sk_test_`, `whsec_`) et l’application en marche (`npm run dev`). Ces ressources n’étaient pas disponibles lors de cette PR (aucun `.env`) : aucune sortie n’est donc fournie plutôt que d’en inventer une. À lancer par l’équipe avec `npm run script:concurrence` et à coller ici.
+- **Scripts :** `script:expirer` (fait expirer une session Checkout pour tester `checkout.session.expired`) et `script:concurrence` (tentatives simultanées de livraison d’un même paiement). Ils sont dans `package.json`.
 
 ## 7. Captures d’écran
 
